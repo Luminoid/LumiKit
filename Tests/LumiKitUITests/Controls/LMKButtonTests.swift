@@ -455,6 +455,35 @@ struct LMKButtonTests {
         #expect(!button.point(inside: CGPoint(x: 15, y: 10), with: nil))
     }
 
+    // MARK: - Minimum height
+
+    @Test
+    func `minimumHeight is a floor on a layout guide, so frame hosts keep their frames`() {
+        // An Auto Layout host (a stack) sizes the button through its constraints, where the
+        // floor lives; a configuration button's own fitting size is its content's.
+        let button = LMKButton(title: "Go", style: LMKButton.Style(size: .small, minimumHeight: 60))
+        let stack = UIStackView(arrangedSubviews: [button])
+        let window = LMKThemeTesting.host(stack)
+        defer { window.isHidden = true }
+        func fittingHeight() -> CGFloat {
+            stack.systemLayoutSizeFitting(UIView.layoutFittingCompressedSize).height
+        }
+        #expect(abs(fittingHeight() - 60) < 0.5)
+        button.style.minimumHeight = nil
+        #expect(fittingHeight() < 60)
+        button.style.minimumHeight = 10
+        #expect(fittingHeight() > 10, "the content outgrows a short floor")
+        // A frame-laid host (a table cell's accessoryView) keeps the frame it set. With the
+        // floor on the button itself, the button drifted to the host's top-left and the host's
+        // frame layout and the button's constraints re-dirtied each other on every pass.
+        let accessory = LMKButton(title: "Go", style: LMKButton.Style(size: .small, minimumHeight: 60))
+        window.addSubview(accessory)
+        #expect(accessory.translatesAutoresizingMaskIntoConstraints, "the floor sits on a layout guide, not the button")
+        accessory.frame = CGRect(x: 300, y: 10, width: 30, height: 30)
+        accessory.layoutIfNeeded()
+        #expect(accessory.frame == CGRect(x: 300, y: 10, width: 30, height: 30))
+    }
+
     // MARK: - Theme
 
     @Test

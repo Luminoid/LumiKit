@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A long navigation bar title no longer squeezes a text item such as Edit onto two lines; the title truncates instead.
 - Reassigning `LMKMonthCalendarView.style` with an unchanged look no longer rebuilds the month header each time.
+- `LMKButton` carries the theme's `minimumHeight` floor on a layout guide instead of a constraint on the button itself, so a button hosted by frame (a table cell's `accessoryView`) keeps the frame its host set instead of drifting to the host's origin.
 
 ## [1.0.0] - 2026-10-04
 

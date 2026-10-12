@@ -302,6 +302,11 @@ open class LMKButton: UIButton, LMKThemeApplying {
     public var didApplyStyle: ((LMKButton) -> Void)?
 
     private var resolvedStyle = Style()
+    /// Carries the `minimumHeight` floor. A constraint on the button itself would turn off its
+    /// autoresizing translation, and a frame-laid host (a table cell's `accessoryView`) would then
+    /// lose the frame it set: the button drifted to the cell's top-left and the two layouts
+    /// re-dirtied each other on every pass (Eluvium's example app, 2026-10-11).
+    private let minimumHeightGuide = UILayoutGuide()
     private var minimumHeightConstraint: Constraint?
     private var titleShrinkScale: CGFloat?
 
@@ -369,6 +374,15 @@ open class LMKButton: UIButton, LMKThemeApplying {
         addTarget(self, action: #selector(didTap), for: .touchUpInside)
         addTarget(self, action: #selector(handleTouchDown), for: .touchDown)
         addTarget(self, action: #selector(handleTouchUp), for: [.touchUpInside, .touchUpOutside, .touchCancel])
+        addLayoutGuide(minimumHeightGuide)
+        minimumHeightGuide.snp.makeConstraints { make in
+            make.top.bottom.leading.trailing.equalToSuperview()
+        }
+        // Below required, so a host's autoresizing height (a frame-laid cell accessory) still
+        // wins without a conflict; in an Auto Layout host nothing else competes, so the floor holds.
+        minimumHeightGuide.snp.prepareConstraints { make in
+            minimumHeightConstraint = make.height.greaterThanOrEqualTo(0).priority(999).constraint
+        }
         lmk_startApplyingTheme()
     }
 
@@ -403,16 +417,10 @@ open class LMKButton: UIButton, LMKThemeApplying {
     open func applyTheme(_ theme: LMKTheme) {
         resolvedStyle = theme.button.merging(style)
         if let minimumHeight = resolvedStyle.minimumHeight {
-            if let constraint = minimumHeightConstraint {
-                constraint.update(offset: minimumHeight)
-            } else {
-                snp.makeConstraints { make in
-                    minimumHeightConstraint = make.height.greaterThanOrEqualTo(minimumHeight).constraint
-                }
-            }
+            minimumHeightConstraint?.update(offset: minimumHeight)
+            minimumHeightConstraint?.activate()
         } else {
             minimumHeightConstraint?.deactivate()
-            minimumHeightConstraint = nil
         }
         applyResolvedConfiguration()
         setNeedsUpdateConfiguration()
