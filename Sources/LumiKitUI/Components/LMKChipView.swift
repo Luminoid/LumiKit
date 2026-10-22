@@ -284,7 +284,11 @@ public final class LMKChipView: UIControl, LMKThemeApplying {
         contentStack.addArrangedSubview(dismissButton)
         addSubview(contentStack)
         contentStack.snp.makeConstraints { make in
-            contentInsetsConstraint = make.directionalEdges.equalToSuperview().constraint
+            // Just below required: a chip hosted by frame (`LMKChipFlowView`) starts at a zero
+            // frame, and required insets would fight the zero autoresizing frame on the first
+            // solve, logging an unsatisfiable-constraints block per edge until the host sets the
+            // real frame. At 999 the insets still win against every content and fitting priority.
+            contentInsetsConstraint = make.directionalEdges.equalToSuperview().priority(999).constraint
         }
         titleLabel.isUserInteractionEnabled = false
         iconView.isUserInteractionEnabled = false

@@ -15,6 +15,18 @@ struct LMKChipViewTests {
         color?.resolvedColor(with: traits).lmk_hexString
     }
 
+    /// A chip hosted by frame (the chip flow) starts at a zero frame; its inset pins sit just
+    /// below required so that first solve has nothing to break and logs nothing.
+    @Test
+    func `Content inset pins sit below required for frame-based hosts`() {
+        let chip = LMKChipView(text: "Test")
+        let pins = chip.constraints.filter { constraint in
+            constraint.firstItem is UIStackView || constraint.secondItem is UIStackView
+        }
+        #expect(pins.count == 4)
+        #expect(pins.allSatisfy { $0.priority.rawValue == 999 })
+    }
+
     @Test
     func `The dismiss glyph stays a bare glyph under the Mac idiom`() {
         #expect(LMKChipView(text: "Test", style: .filled).dismissButton.preferredBehavioralStyle == .pad)
