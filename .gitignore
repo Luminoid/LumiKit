@@ -1,14 +1,34 @@
 # Xcode
 xcuserdata/
+*.xcuserstate
+DerivedData/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
 *.xcscmblueprint
-build/
+
+# Homebrew
+Brewfile.lock.json
 
 # Swift Package Manager
 .build/
+build/
 .swiftpm/
 
 # macOS
 .DS_Store
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.iml
+buildServer.json
+
+# Coverage / logs
+*.profraw
+*.profdata
+*.log
 
 # Claude Code
 .claude/settings.local.json
