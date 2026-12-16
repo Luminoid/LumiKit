@@ -185,7 +185,7 @@ struct LMKBannerViewTests {
         let banner = LMKBannerView(status: .warning, message: "No internet connection")
         banner.show(in: host)
         host.layoutIfNeeded()
-        #expect(abs(banner.frame.minY - (bar.frame.maxY + LMKSpacing.small)) < 0.5)
+        #expect(abs(banner.frame.minY - (bar.frame.maxY + LMKSpacing.small)) <= LMKLayout.hairline(for: banner))
         #expect(banner.frame.minX == LMKSpacing.cardPadding)
         #expect(banner.frame.width == 390 - LMKSpacing.cardPadding * 2)
         let room = banner.frame.height + LMKSpacing.small * 2

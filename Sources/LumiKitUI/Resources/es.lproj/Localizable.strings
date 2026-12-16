@@ -21,6 +21,7 @@
 "navigationBar.back.accessibilityLabel" = "Atrás";
 "pageIndicator.accessibilityLabel" = "Indicador de página";
 "pageIndicator.accessibilityValue" = "%lld de %lld";
+"refreshControl.refresh" = "Actualizar";
 "searchBar.cancel" = "Cancelar";
 "searchBar.clear.accessibilityLabel" = "Borrar";
 "skeletonCell.loading.accessibilityLabel" = "Cargando";

@@ -12,12 +12,13 @@ targets: [
     .target(name: "MyApp", dependencies: [
         .product(name: "LumiKitUI", package: "LumiKit"),
         .product(name: "LumiKitPhoto", package: "LumiKit"),   // photo browser, grid, crop, share preview
-        .product(name: "LumiKitLottie", package: "LumiKit"),  // Lottie pull-to-refresh
     ]),
 ]
 ```
 
 `LumiKitDebug` (network capture and the request inspector) belongs in debug builds only. `LumiKitCore` is linked with `LumiKitUI` but not re-exported: add `import LumiKitCore` in files that name its types (`LMKLogger`, `LMKDateFormat`, `LMKCalendarDay`), and link it on its own for a target without UIKit.
+
+On `main`, ``LMKRefreshControl`` ships with `LumiKitUI`. This change is unreleased. The `1.0.0` release still uses Lottie.
 
 ## Apply a theme
 

@@ -187,10 +187,11 @@ open class LMKScrollStackViewController: UIViewController, LMKThemeApplying {
     /// it; Slide Over, Stage Manager, and a resized Mac window can).
     override open func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        // `cardPadding` is tiered by the window's canvas, not by the theme; this is the live re-read that follows a tier change.
-        // swiftlint:disable:next no_global_token_proxies_in_components
-        guard let pinnedDefaultInset, pinnedDefaultInset != LMKSpacing.cardPadding else { return }
-        pinStack(resolvedStyle)
+        guard let pinnedDefaultInset else { return }
+        let padding = traitCollection.lmkTheme.spacing.cardPadding(for: view)
+        if pinnedDefaultInset != padding {
+            pinStack(resolvedStyle, defaultInset: padding)
+        }
     }
 
     // MARK: - Setup
@@ -248,7 +249,7 @@ open class LMKScrollStackViewController: UIViewController, LMKThemeApplying {
             scrollBottomSafeAreaConstraint?.deactivate()
             scrollBottomSuperviewConstraint?.activate()
         }
-        pinStack(resolved)
+        pinStack(resolved, defaultInset: theme.spacing.cardPadding(for: view))
         if #available(iOS 26, *) {
             let showsEdgeEffects = resolved.showsScrollEdgeEffects ?? true
             scrollView.topEdgeEffect.isHidden = !showsEdgeEffects
@@ -262,10 +263,7 @@ open class LMKScrollStackViewController: UIViewController, LMKThemeApplying {
     }
 
     /// Pins the stack per `resolved`; the default inset is the window-tiered card padding.
-    private func pinStack(_ resolved: Style) {
-        // `cardPadding` is tiered by the window's canvas, not by the theme; it has no per-theme twin.
-        // swiftlint:disable:next no_global_token_proxies_in_components
-        let defaultInset = LMKSpacing.cardPadding
+    private func pinStack(_ resolved: Style, defaultInset: CGFloat) {
         pinnedDefaultInset = resolved.contentInsets == nil ? defaultInset : nil
         LMKFormScaffold.pin(
             stackView,

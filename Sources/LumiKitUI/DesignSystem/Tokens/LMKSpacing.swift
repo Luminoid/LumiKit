@@ -64,49 +64,37 @@ public nonisolated enum LMKSpacing {
     /// - Regular (≤834pt): iPad 10th gen, iPad Air 11", iPad Pro 11"
     /// - Large (>834pt): iPad Air 13", iPad Pro 13"
     @MainActor public static var cardPadding: CGFloat {
-        #if targetEnvironment(macCatalyst)
-            return config.cardPaddingMac
-        #else
-            switch canvasTier {
-            case .compact: return config.cardPaddingIPadCompact
-            case .regular: return config.cardPaddingIPadRegular
-            case .large: return config.cardPaddingIPadLarge
-            case nil: return config.large
-            }
-        #endif
+        padding(for: LMKScene.keyWindow, spacing: config).card
     }
 
-    /// Cell vertical padding (larger on bigger canvases).
-    /// All per-tier values are theme-configurable via `LMKSpacingTheme`;
-    /// phone-class canvases fall through to `config.small` from the theme.
-    ///
-    /// Same tiers as ``cardPadding``.
+    /// Cell vertical padding for the key window. Same tiers as ``cardPadding``.
     @MainActor public static var cellPaddingVertical: CGFloat {
+        padding(for: LMKScene.keyWindow, spacing: config).cell
+    }
+
+    /// Resolve the tier from the caller's own window, including when a second scene has focus.
+    @MainActor fileprivate static func padding(for view: UIView?, spacing: LMKSpacingTheme) -> (card: CGFloat, cell: CGFloat) {
         #if targetEnvironment(macCatalyst)
-            return config.cellPaddingVerticalMac
+            return (spacing.cardPaddingMac, spacing.cellPaddingVerticalMac)
         #else
-            switch canvasTier {
-            case .compact: return config.cellPaddingVerticalIPadCompact
-            case .regular: return config.cellPaddingVerticalIPadRegular
-            case .large: return config.cellPaddingVerticalIPadLarge
-            case nil: return config.small
+            switch canvasTier(for: view?.window ?? view) {
+            case .compact: return (spacing.cardPaddingIPadCompact, spacing.cellPaddingVerticalIPadCompact)
+            case .regular: return (spacing.cardPaddingIPadRegular, spacing.cellPaddingVerticalIPadRegular)
+            case .large: return (spacing.cardPaddingIPadLarge, spacing.cellPaddingVerticalIPadLarge)
+            case nil: return (spacing.large, spacing.small)
             }
         #endif
     }
 
-    /// Tier of the key window when it is regular in both size classes.
-    ///
-    /// Without a key window (early launch) an iPad idiom is assumed to be a
-    /// full-screen regular-tier canvas so first-pass layouts are not phone-sized.
-    @MainActor private static var canvasTier: CanvasTier? {
-        guard let window = LMKScene.keyWindow else {
+    @MainActor private static func canvasTier(for canvas: UIView?) -> CanvasTier? {
+        guard let canvas else {
             return UIDevice.current.userInterfaceIdiom == .pad ? .regular : nil
         }
-        let traits = window.traitCollection
+        let traits = canvas.traitCollection
         guard traits.horizontalSizeClass == .regular, traits.verticalSizeClass == .regular else {
             return nil
         }
-        let shortestSide = min(window.bounds.width, window.bounds.height)
+        let shortestSide = min(canvas.bounds.width, canvas.bounds.height)
         if shortestSide <= compactCanvasMaxWidth {
             return .compact
         } else if shortestSide <= regularCanvasMaxWidth {
@@ -126,4 +114,16 @@ public nonisolated enum LMKSpacing {
     public static var textViewPaddingVertical: CGFloat { config.textViewPaddingVertical }
     /// Text view horizontal content inset: default 10pt.
     public static var textViewPaddingHorizontal: CGFloat { config.textViewPaddingHorizontal }
+}
+
+public extension LMKSpacingTheme {
+    /// This theme's card padding for the view's own window, or the view while detached.
+    @MainActor func cardPadding(for view: UIView) -> CGFloat {
+        LMKSpacing.padding(for: view, spacing: self).card
+    }
+
+    /// This theme's vertical cell padding for the view's own window, or the view while detached.
+    @MainActor func cellPaddingVertical(for view: UIView) -> CGFloat {
+        LMKSpacing.padding(for: view, spacing: self).cell
+    }
 }

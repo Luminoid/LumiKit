@@ -21,6 +21,7 @@
 "navigationBar.back.accessibilityLabel" = "返回";
 "pageIndicator.accessibilityLabel" = "頁面指示器";
 "pageIndicator.accessibilityValue" = "第 %lld 頁，共 %lld 頁";
+"refreshControl.refresh" = "重新整理";
 "searchBar.cancel" = "取消";
 "searchBar.clear.accessibilityLabel" = "清除";
 "skeletonCell.loading.accessibilityLabel" = "正在載入";

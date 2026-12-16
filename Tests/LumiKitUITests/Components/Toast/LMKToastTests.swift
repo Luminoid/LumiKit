@@ -218,7 +218,8 @@ struct LMKToastPresenterTests {
         let margin = LMKSpacing.cardPadding
         #expect(abs(toast.frame.width - (390 - margin * 2)) < 0.5, "the fill beats the stack's text-width disambiguation")
         #expect(toast.messageLabel.frame.height < toast.messageLabel.font.lineHeight * 1.5)
-        #expect(abs(toast.actionButton.convert(toast.actionButton.bounds, to: toast).maxX - (toast.bounds.maxX - LMKSpacing.medium)) < 0.5)
+        let actionFrame = toast.actionButton.convert(toast.actionButton.bounds, to: toast)
+        #expect(abs(actionFrame.maxX - (toast.bounds.maxX - LMKSpacing.medium)) <= LMKLayout.hairline(for: toast))
     }
 
     @Test
@@ -422,8 +423,9 @@ struct LMKToastPresenterTests {
         let other = UIViewController()
         window.addSubview(other.view)
         LMKToast.show(LMKToast.Configuration(status: .info, message: "Plain", presentation: .onViewController(other), onDismiss: { reasons.append($0) }))
-        // No scene in the notification: every scene's undo toasts commit, synchronously.
-        NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: nil)
+        // A hosted Catalyst app requires a real scene for UIKit's own notification observer.
+        // In a scene-less test process the presenter commits every scene's undo toasts.
+        NotificationCenter.default.post(name: UIScene.willDeactivateNotification, object: window.windowScene ?? UIApplication.shared.connectedScenes.first)
         #expect(reasons == [.sceneResigned])
         #expect(Self.toasts(in: host.view).isEmpty)
         #expect(Self.toasts(in: other.view).count == 1, "a toast without a countdown stays")

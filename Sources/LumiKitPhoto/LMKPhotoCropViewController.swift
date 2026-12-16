@@ -98,9 +98,8 @@ public final class LMKPhotoCropViewController: UIViewController, LMKThemeApplyin
 
     var currentZoomScale: CGFloat = 1
     var initialZoomScale: CGFloat = 1
-    /// Recalculated only when the view size changes.
-    var cachedBaseScale: CGFloat = 0
-    var lastViewSize: CGSize = .zero
+    /// The usable area at the last layout pass, shared by image fitting and gesture tracking.
+    var boundaryRect: CGRect = .zero
 
     private var cropTask: Task<Void, Never>?
     private var cancelButtonSizeConstraint: Constraint?
@@ -111,6 +110,7 @@ public final class LMKPhotoCropViewController: UIViewController, LMKThemeApplyin
     private var doneButtonTrailingConstraint: Constraint?
     private var aspectControlInsetConstraint: Constraint?
     private var aspectControlBottomConstraint: Constraint?
+    private let footerGuide = LMKOverlayLayoutGuide()
     lazy var gestureDelegate = LMKPhotoCropGestureDelegate(controller: self)
     /// The crop frame as VoiceOver sees it (the frame view itself carries the handles).
     lazy var cropFrameAccessibilityElement = LMKPhotoCropFrameAccessibilityElement(controller: self)
@@ -176,6 +176,7 @@ public final class LMKPhotoCropViewController: UIViewController, LMKThemeApplyin
 
     override public func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        footerGuide.update(for: view.lmk_reservedRegions, from: aspectRatioControl.frame.minY, to: aspectRatioControl.frame.maxY)
         updateLayout()
     }
 
@@ -227,10 +228,11 @@ public final class LMKPhotoCropViewController: UIViewController, LMKThemeApplyin
             guard let self, index >= 0, index < aspectRatios.count else { return }
             setAspectRatio(aspectRatios[index], animated: true)
         }
+        footerGuide.install(in: view)
         view.addSubview(aspectRatioControl)
         aspectRatioControl.snp.makeConstraints { make in
             aspectControlBottomConstraint = make.bottom.equalTo(view.safeAreaLayoutGuide).offset(0).constraint
-            aspectControlInsetConstraint = make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(0).constraint
+            aspectControlInsetConstraint = make.leading.trailing.equalTo(footerGuide).inset(0).constraint
         }
 
         // Frames are assigned directly: no Auto Layout during gestures.
@@ -359,7 +361,6 @@ public final class LMKPhotoCropViewController: UIViewController, LMKThemeApplyin
         gridLayer.strokeColor = (resolved.gridColor ?? chrome).withAlphaComponent(resolved.gridAlpha ?? theme.alpha.large).resolvedColor(with: traitCollection).cgColor
         gridLayer.lineWidth = resolved.gridLineWidth ?? LMKLayout.hairline(for: view)
 
-        lastViewSize = .zero
         if isViewLoaded, view.bounds.width > 0 {
             updateLayout()
         }

@@ -107,6 +107,7 @@ struct LMKLocalizationTests {
         #expect(LMKPhotoButton.Strings().addAccessibilityLabel != "photoButton.add.accessibilityLabel")
         #expect(LMKMonthCalendarView.Strings().today != "monthCalendar.today")
         #expect(LMKSortMenu.Strings().layoutSectionTitle != "sortMenu.layout.title")
+        #expect(LMKRefreshControl.Strings().refresh != "refreshControl.refresh")
         #expect(LMKDetailCardView.Strings().photoAccessibilityLabelFormat.contains("%lld"))
         #expect(LMKDetailPageViewController.Strings().save != "detailPage.save")
     }

@@ -191,8 +191,9 @@ public final class LMKPhotoBrowserViewController: UIViewController, LMKThemeAppl
     /// The photo travelling in during the presentation, removed when a dismissal cuts in.
     var presentationPhoto: UIView?
     var collectionWidthConstraint: Constraint?
-    /// The page width the offset was last aligned to; a rotation or a window resize changes it.
-    private var alignedPageWidth: CGFloat = 0
+    /// The page size last measured, including the inter-page gap.
+    private var alignedPageSize: CGSize = .zero
+    private let footerGuide = LMKOverlayLayoutGuide()
     private var dismissButtonSizeConstraint: Constraint?
     private var actionButtonSizeConstraint: Constraint?
     private var dismissButtonTopConstraint: Constraint?
@@ -274,6 +275,8 @@ public final class LMKPhotoBrowserViewController: UIViewController, LMKThemeAppl
 
     override public func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        let footerTop = datePillView.isHidden ? counterLabel.frame.minY : datePillView.frame.minY
+        footerGuide.update(for: view.lmk_reservedRegions, from: footerTop, to: pageIndicator.frame.maxY)
         guard view.bounds.width > 0, view.bounds.height > 0, photoCount > 0 else { return }
 
         // Cell width = page width + the inter-page gap. The gap is part of the cell (trailing
@@ -289,18 +292,18 @@ public final class LMKPhotoBrowserViewController: UIViewController, LMKThemeAppl
             cell.refitInstalledImage(to: pageSize)
         }
 
-        // The offset is aligned once at first, then again whenever the page width changes (a
+        // The offset is aligned once at first, then again whenever the page size changes (a
         // rotation, a window resize, a theme with another page gap): the old offset would land
         // between two pages of the new width, and a page zoomed at that moment would keep an
         // offset outside its new travel. `viewDidAppear` alone re-aligns for a swipe under way.
-        let pageWidth = collectionView.bounds.width
-        guard pageWidth > 0 else { return }
+        let measuredSize = collectionView.bounds.size
+        guard measuredSize.width > 0, measuredSize.height > 0 else { return }
         if !hasScrolledToInitialIndex {
             hasScrolledToInitialIndex = true
-            alignedPageWidth = pageWidth
+            alignedPageSize = measuredSize
             scrollToPhoto(at: currentIndex, animated: false)
-        } else if pageWidth != alignedPageWidth {
-            alignedPageWidth = pageWidth
+        } else if measuredSize != alignedPageSize {
+            alignedPageSize = measuredSize
             for case let cell as LMKPhotoBrowserCell in collectionView.visibleCells {
                 cell.resetZoom()
             }
@@ -331,6 +334,7 @@ public final class LMKPhotoBrowserViewController: UIViewController, LMKThemeAppl
 
     private func setupViews() {
         view.clipsToBounds = true
+        footerGuide.install(in: view)
 
         stageView.isUserInteractionEnabled = false
         view.addSubview(stageView)
@@ -357,7 +361,7 @@ public final class LMKPhotoBrowserViewController: UIViewController, LMKThemeAppl
         emptyStateView.isHidden = true
         view.addSubview(emptyStateView)
         emptyStateView.snp.makeConstraints { make in
-            make.center.equalToSuperview()
+            make.centerY.equalTo(view.safeAreaLayoutGuide)
             emptyStateInsetConstraint = make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(0).constraint
         }
 
@@ -387,22 +391,23 @@ public final class LMKPhotoBrowserViewController: UIViewController, LMKThemeAppl
         view.addSubview(pageIndicator)
         pageIndicator.snp.makeConstraints { make in
             pageIndicatorBottomConstraint = make.bottom.equalTo(view.safeAreaLayoutGuide).offset(0).constraint
-            make.centerX.equalToSuperview()
+            make.centerX.equalTo(footerGuide)
         }
 
         counterLabel.textAlignment = .center
         view.addSubview(counterLabel)
         counterLabel.snp.makeConstraints { make in
             counterBottomConstraint = make.bottom.equalTo(pageIndicator.snp.top).offset(0).constraint
-            make.centerX.equalToSuperview()
+            make.centerX.equalTo(footerGuide)
+            make.width.lessThanOrEqualTo(footerGuide)
         }
 
         datePillView.isAccessibilityElement = false
         view.addSubview(datePillView)
         datePillView.snp.makeConstraints { make in
             datePillBottomConstraint = make.bottom.equalTo(counterLabel.snp.top).offset(0).constraint
-            make.centerX.equalToSuperview()
-            datePillLeadingConstraint = make.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).offset(0).constraint
+            make.centerX.equalTo(footerGuide)
+            datePillLeadingConstraint = make.leading.greaterThanOrEqualTo(footerGuide).offset(0).constraint
         }
         dateLabel.textAlignment = .center
         dateLabel.numberOfLines = 2

@@ -9,6 +9,16 @@
 import UIKit
 
 public extension LMKTabBarController {
+    /// How to present tabs in regular-width, regular-height windows. Compact windows use the tab bar.
+    nonisolated enum SidebarPlacement: Sendable, Hashable, CaseIterable {
+        /// Allow a sidebar and let UIKit choose the initial placement.
+        case automatic
+        /// Allow a sidebar and prefer it where the system offers a choice (iOS 27).
+        case sidebar
+        /// Keep the tab bar at every size.
+        case tabBar
+    }
+
     nonisolated struct Style: Sendable, Equatable, LMKThemeExtension {
         /// Bar background; `nil` = `backgroundPrimary` before iOS 26 (Liquid Glass on 26 unless
         /// `forcesOpaqueBackground`).
@@ -27,8 +37,16 @@ public extension LMKTabBarController {
         public var forcesOpaqueBackground: Bool?
         /// iOS 26 `tabBarMinimizeBehavior = .onScrollDown`; `nil` = the system default.
         public var minimizesOnScroll: Bool?
-        /// `mode = .tabSidebar` in regular-width iPad and Mac windows; `nil` = no.
-        public var prefersSidebarOnIPad: Bool?
+        /// The placement in a regular × regular window, including an unfolded iPhone. Defaults to `.tabBar`.
+        public var sidebarPlacement: SidebarPlacement?
+        /// Compatibility spelling for opting into a sidebar. Use `sidebarPlacement` to let UIKit choose placement.
+        public var prefersSidebarOnIPad: Bool? {
+            get { sidebarPlacement.map { $0 != .tabBar } }
+            set { sidebarPlacement = newValue.map { $0 ? .sidebar : .tabBar } }
+        }
+
+        /// The `LMKTab` identifier to emphasize on iOS 27. UIKit chooses when absent or filtered out.
+        public var prominentTabIdentifier: String?
 
         /// Whether a `.search` tab activates its search field when selected (iOS 26
         /// `UISearchTab.automaticallyActivatesSearch`); `nil` = the system default. No effect before 26.
@@ -44,7 +62,9 @@ public extension LMKTabBarController {
             forcesOpaqueBackground: Bool? = nil,
             minimizesOnScroll: Bool? = nil,
             prefersSidebarOnIPad: Bool? = nil,
-            automaticallyActivatesSearch: Bool? = nil
+            automaticallyActivatesSearch: Bool? = nil,
+            sidebarPlacement: SidebarPlacement? = nil,
+            prominentTabIdentifier: String? = nil
         ) {
             self.backgroundColor = backgroundColor
             self.selectedTint = selectedTint
@@ -54,7 +74,8 @@ public extension LMKTabBarController {
             self.badgeTextColor = badgeTextColor
             self.forcesOpaqueBackground = forcesOpaqueBackground
             self.minimizesOnScroll = minimizesOnScroll
-            self.prefersSidebarOnIPad = prefersSidebarOnIPad
+            self.sidebarPlacement = sidebarPlacement ?? prefersSidebarOnIPad.map { $0 ? .sidebar : .tabBar }
+            self.prominentTabIdentifier = prominentTabIdentifier
             self.automaticallyActivatesSearch = automaticallyActivatesSearch
         }
 
@@ -71,8 +92,9 @@ public extension LMKTabBarController {
                 badgeTextColor: other.badgeTextColor ?? badgeTextColor,
                 forcesOpaqueBackground: other.forcesOpaqueBackground ?? forcesOpaqueBackground,
                 minimizesOnScroll: other.minimizesOnScroll ?? minimizesOnScroll,
-                prefersSidebarOnIPad: other.prefersSidebarOnIPad ?? prefersSidebarOnIPad,
-                automaticallyActivatesSearch: other.automaticallyActivatesSearch ?? automaticallyActivatesSearch
+                automaticallyActivatesSearch: other.automaticallyActivatesSearch ?? automaticallyActivatesSearch,
+                sidebarPlacement: other.sidebarPlacement ?? sidebarPlacement,
+                prominentTabIdentifier: other.prominentTabIdentifier ?? prominentTabIdentifier
             )
         }
     }

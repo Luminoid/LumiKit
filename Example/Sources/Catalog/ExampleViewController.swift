@@ -44,6 +44,7 @@ final class ExampleViewController: UIViewController, UITableViewDataSource, UITa
     /// The catalog sections on screen: all of them, or the ones the search matches.
     private var sections = exampleSections
     private var isSearching = false
+    private var hasSelectedPage = false
 
     private lazy var tableView = LMKListTable.makeInsetGrouped(dataSource: self, delegate: self)
 
@@ -75,7 +76,6 @@ final class ExampleViewController: UIViewController, UITableViewDataSource, UITa
         emptyStateView.isHidden = true
         view.addSubview(emptyStateView)
         emptyStateView.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
             make.centerY.equalTo(view.safeAreaLayoutGuide)
             make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(LMKSpacing.large)
         }
@@ -154,6 +154,17 @@ final class ExampleViewController: UIViewController, UITableViewDataSource, UITa
         let item = sections[indexPath.section].items[indexPath.row]
         let detail = item.makeViewController()
         detail.title = item.title
-        navigationController?.pushViewController(detail, animated: true)
+        hasSelectedPage = true
+        showDetailViewController(LMKNavigationController(rootViewController: detail), sender: self)
+    }
+}
+
+extension ExampleViewController: UISplitViewControllerDelegate {
+    func splitViewController(
+        _ svc: UISplitViewController,
+        topColumnForCollapsingToProposedTopColumn proposedTopColumn: UISplitViewController.Column
+    ) -> UISplitViewController.Column {
+        // The initial overview is useful alongside the catalog. Start on the list in compact width.
+        hasSelectedPage ? proposedTopColumn : .primary
     }
 }

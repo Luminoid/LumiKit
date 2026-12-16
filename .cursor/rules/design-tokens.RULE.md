@@ -24,7 +24,7 @@ LMKTheme.current.spacing.large                // nonisolated read
 - `LMKColor.*` are dynamic colors resolved through the `lmkTheme` trait: a view holding one re-resolves on theme, dark mode, and Increase Contrast changes
 - `CGColor` sinks go through `lmk_applyShadow` / `lmk_applyBorder`, which re-stamp on trait changes
 - **NEVER** read `LMKTheme.current` inside `Components/` or `Controls/` (SwiftLint `no_theme_store_in_components`); resolve against the `theme` passed to `applyTheme(_:)` so per-window scoping works
-- **NEVER** read the global token proxies `LMKSpacing.*`, `LMKLayout.*` (except `hairline` / `pixelAligned`), `LMKCornerRadius.*`, `LMKAlpha.*` inside components, controls, alerts, Photo, or Lottie sources except as a default argument (SwiftLint `no_global_token_proxies_in_components`): keep the constraint handle and set it in `applyTheme(_:)` from `theme.spacing` / `theme.layout`; a namespace with no theme input carries an inline disable with the reason
+- **NEVER** read the global token proxies `LMKSpacing.*`, `LMKLayout.*` (except `hairline` / `pixelAligned`), `LMKCornerRadius.*`, `LMKAlpha.*` inside components, controls, alerts, Photo, or LumiKitLottie compatibility sources except as a default argument (SwiftLint `no_global_token_proxies_in_components`): keep the constraint handle and set it in `applyTheme(_:)` from `theme.spacing` / `theme.layout`; a namespace with no theme input carries an inline disable with the reason
 - Preview a theme in one window with `window.traitOverrides.lmkTheme = LMKThemeReference(candidate)`
 
 ## The Style Pattern

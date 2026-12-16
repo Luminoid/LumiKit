@@ -323,14 +323,16 @@ struct LMKTabBarControllerTests {
         #expect(proxy.standardAppearance.backgroundColor == UIColor.yellow)
         #expect(proxy.scrollEdgeAppearance?.stackedLayoutAppearance.selected.iconColor == UIColor.red)
         #expect(proxy.tintColor == UIColor.red)
-        // Appearance proxies land when a view enters a window.
-        let plain = UITabBarController()
+        // Appearance proxies land when the bar enters a window. A tab controller
+        // can keep its bar detached when UIKit chooses a sidebar on a wide display.
+        let bar = UITabBar()
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = plain
+        window.rootViewController = UIViewController()
+        window.rootViewController?.view.addSubview(bar)
         window.isHidden = false
         defer { window.isHidden = true }
         window.layoutIfNeeded()
-        #expect(plain.tabBar.standardAppearance.backgroundColor == UIColor.yellow)
+        #expect(bar.standardAppearance.backgroundColor == UIColor.yellow)
     }
 
     /// A subclass that styles something of its own from the hook.
@@ -351,11 +353,94 @@ struct LMKTabBarControllerTests {
     }
 
     @Test
-    func `Sidebar mode follows the style and the size class; the bottom accessory is gated`() {
+    func `Sidebar follows both size classes without rebuilding the selected stack`() throws {
+        let controller = makeController(style: .init(sidebarPlacement: .sidebar))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 820, height: 780))
+        window.traitOverrides.horizontalSizeClass = .compact
+        window.traitOverrides.verticalSizeClass = .regular
+        window.rootViewController = controller
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        controller.selectTab(identifier: "b")
+        let navigation = try #require(controller.navigationController(for: "b"))
+        let detail = UIViewController()
+        navigation.pushViewController(detail, animated: false)
+
+        func resize(_ horizontal: UIUserInterfaceSizeClass, _ vertical: UIUserInterfaceSizeClass) {
+            window.traitOverrides.horizontalSizeClass = horizontal
+            window.traitOverrides.verticalSizeClass = vertical
+            window.updateTraitsIfNeeded()
+            controller.updateTraitsIfNeeded()
+            window.layoutIfNeeded()
+        }
+
+        #expect(controller.mode == .tabBar)
+        resize(.regular, .regular)
+        #expect(controller.mode == .tabSidebar)
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                #expect(controller.sidebar.preferredPlacement == .sidebar)
+            }
+        #endif
+        resize(.regular, .compact)
+        #expect(controller.mode == .tabBar)
+        resize(.regular, .regular)
+        #expect(controller.mode == .tabSidebar)
+        controller.style.sidebarPlacement = .automatic
+        #expect(controller.mode == .tabSidebar)
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                #expect(controller.sidebar.preferredPlacement == .automatic)
+            }
+        #endif
+        resize(.compact, .regular)
+        #expect(controller.mode == .tabBar)
+        #expect(controller.selectedIdentifier == "b")
+        #expect(controller.navigationController(for: "b")?.topViewController === detail)
+    }
+
+    @Test
+    func `Tab behavior inherits from the theme and clears when it changes`() {
+        var theme = LMKTheme()
+        theme.tabBar = .init(minimizesOnScroll: true, sidebarPlacement: .sidebar, prominentTabIdentifier: "b")
+        let controller = makeController(style: .init(prefersSidebarOnIPad: false))
+        controller.applyTheme(theme)
+        #expect(controller.resolvedStyle.sidebarPlacement == .tabBar)
+        #expect(controller.resolvedStyle.prominentTabIdentifier == "b")
+        #expect(controller.selectedIdentifier == "a")
+        #expect(!controller.isRootLoaded(for: "b"))
+        if #available(iOS 26, *) {
+            #expect(controller.tabBarMinimizeBehavior == .onScrollDown)
+        }
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                #expect(controller.prominentTabIdentifier == "b")
+            }
+        #endif
+
+        controller.applyTheme(.default)
+        #expect(controller.resolvedStyle.prominentTabIdentifier == nil)
+        if #available(iOS 26, *) {
+            #expect(controller.tabBarMinimizeBehavior == .automatic)
+        }
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                #expect(controller.prominentTabIdentifier == nil)
+            }
+        #endif
+    }
+
+    @Test
+    func `The original sidebar preference and the bottom accessory still work`() {
         let controller = makeController()
         #expect(controller.mode == .tabBar)
         controller.style = LMKTabBarController.Style(prefersSidebarOnIPad: true)
-        #expect(controller.mode == (controller.traitCollection.horizontalSizeClass == .regular && controller.traitCollection.userInterfaceIdiom != .phone ? .tabSidebar : .tabBar))
+        #expect(controller.resolvedStyle.sidebarPlacement == .sidebar)
+        let regular = controller.traitCollection.horizontalSizeClass == .regular && controller.traitCollection.verticalSizeClass == .regular
+        #expect(controller.mode == (regular ? .tabSidebar : .tabBar))
+        controller.style.prefersSidebarOnIPad = false
+        #expect(controller.resolvedStyle.sidebarPlacement == .tabBar)
+        #expect(controller.mode == .tabBar)
         let accessory = UIView()
         controller.setBottomAccessory(accessory)
         #expect(controller.bottomAccessoryContentView === accessory)

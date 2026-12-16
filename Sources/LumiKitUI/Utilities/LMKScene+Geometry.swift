@@ -21,6 +21,10 @@ public extension LMKScene {
         public var isInteractivelyResizing: Bool
         /// The layout tier of this size (`LMKDevice.screenSize(for:)`).
         public var screenSize: LMKDevice.ScreenSize
+        public var horizontalSizeClass: UIUserInterfaceSizeClass = .unspecified
+        public var verticalSizeClass: UIUserInterfaceSizeClass = .unspecified
+        /// Active folds and occlusions in window coordinates.
+        public var reservedRegions = ReservedRegions()
 
         public init(size: CGSize, safeAreaInsets: UIEdgeInsets, interfaceOrientation: UIInterfaceOrientation, isInteractivelyResizing: Bool, screenSize: LMKDevice.ScreenSize) {
             self.size = size
@@ -39,17 +43,21 @@ public extension LMKScene {
         } else {
             false
         }
-        return Geometry(
+        var geometry = Geometry(
             size: window.bounds.size,
             safeAreaInsets: window.safeAreaInsets,
             interfaceOrientation: sceneGeometry?.interfaceOrientation ?? .unknown,
             isInteractivelyResizing: resizing,
             screenSize: LMKDevice.screenSize(for: window)
         )
+        geometry.horizontalSizeClass = window.traitCollection.horizontalSizeClass
+        geometry.verticalSizeClass = window.traitCollection.verticalSizeClass
+        geometry.reservedRegions = window.lmk_reservedRegions
+        return geometry
     }
 
     /// Calls `onChange` whenever `window`'s geometry changes: a rotation, a resized iPad or Mac
-    /// window, an iPhone Duo fold, a safe-area change (also once at install).
+    /// window, an iPhone Duo fold, a size-class, safe-area or reserved-region change (also once at install).
     ///
     /// Driven by the window's own layout pass plus the scene's `effectiveGeometry` (a 180°
     /// rotation and the end of an iOS 26 interactive resize change neither bounds nor safe
@@ -105,6 +113,9 @@ private final class LMKGeometrySentinelView: UIView {
         isAccessibilityElement = false
         accessibilityElementsHidden = true
         alpha = 0
+        registerForTraitChanges([UITraitHorizontalSizeClass.self, UITraitVerticalSizeClass.self]) { (view: Self, _: UITraitCollection) in
+            view.report()
+        }
     }
 
     @available(*, unavailable)

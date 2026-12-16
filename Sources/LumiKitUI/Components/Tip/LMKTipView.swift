@@ -500,7 +500,7 @@ public final class LMKTipView: UIView, LMKThemeApplying {
         switch placement {
         case .center:
             bubbleView.snp.remakeConstraints { make in
-                make.center.equalToSuperview().priority(.high)
+                make.center.equalTo(safeAreaLayoutGuide).priority(.high)
                 make.width.lessThanOrEqualTo(maxWidth)
                 clamp(make, inside: safeAreaLayoutGuide, margin: margin)
             }

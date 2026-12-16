@@ -2,48 +2,50 @@
 //  DeviceDisplayExample.swift
 //  LumiKitExample
 //
-//  Device & Display: LMKDevice tiers, size classes, safe areas, live on resize.
-//
 
 import LumiKitUI
 import UIKit
 
-// MARK: - Device & Display
-
+/// Live measurements for the window and for this column of the catalog.
 final class DeviceDisplayDetailViewController: DetailViewController {
     private var valueLabels: [String: UILabel] = [:]
+    private var rows: [UIStackView] = []
 
     override func setupStackContent() {
-        addSectionHeader("LMKDevice")
-        stackView.addArrangedSubview(UILabel.lmk_make(.caption, text: "Tiers come from the window's size classes and bounds, never the device model. "
-                + "Rotate, resize the window (iPad multitasking, Stage Manager), or fold an iPhone Duo: every row updates live."))
-        addInfoRow(key: "deviceType", title: "deviceType")
-        addInfoRow(key: "screenSize", title: "screenSize (key window)")
-        addInfoRow(key: "screenSizeForView", title: "screenSize(for: view)")
-        addInfoRow(key: "hasTopNotch", title: "hasTopNotch")
-
-        addDivider()
-        addSectionHeader("Canvas")
+        rows.removeAll()
+        valueLabels.removeAll()
+        addSectionHeader("Window")
+        stackView.addArrangedSubview(UILabel.lmk_make(
+            .caption,
+            text: "Resize this window, rotate the device or unfold iPhone Duo. Compare the space available to the app with the space inside this page.",
+            color: LMKColor.textPrimary
+        ))
         addInfoRow(key: "windowSize", title: "Window bounds")
-        addInfoRow(key: "viewSize", title: "Root view bounds")
-        addInfoRow(key: "sizeClasses", title: "Size classes (h × v)")
-        addInfoRow(key: "safeArea", title: "Safe area (top left bottom right)")
-        addInfoRow(key: "displayScale", title: "displayScale trait")
-        addInfoRow(key: "hairline", title: "LMKLayout.hairline(for: view)")
-        addInfoRow(key: "cardPadding", title: "LMKSpacing.cardPadding")
-        addInfoRow(key: "cellPadding", title: "LMKSpacing.cellPaddingVertical")
+        addInfoRow(key: "windowTier", title: "Window tier")
+        addInfoRow(key: "windowClasses", title: "Size classes (width × height)")
+        addInfoRow(key: "fold", title: "Active fold")
+        addInfoRow(key: "occlusions", title: "System occlusions")
 
         addDivider()
-        addSectionHeader("Tiers by portrait width")
-        let tierLines = [
-            "compact ≤ 375: iPhone SE, 13 mini, XS / 11 Pro, iPad Slide Over",
-            "regular ≤ 402: iPhone 16e / 17e, 15 / 16, 16 Pro / 17 / 17 Pro / 18 Pro",
-            "large > 402: iPhone 11, Air, Plus, Pro Max, iPhone Duo cover display",
-            "extraLarge: regular × regular (iPad, Mac, iPhone Duo inner display)",
-        ]
-        for line in tierLines {
-            stackView.addArrangedSubview(UILabel.lmk_make(.caption, text: line))
-        }
+        addSectionHeader("This page")
+        addInfoRow(key: "viewSize", title: "View bounds")
+        addInfoRow(key: "screenSizeForView", title: "View tier")
+        addInfoRow(key: "sizeClasses", title: "Size classes (width × height)")
+        addInfoRow(key: "safeArea", title: "Insets (top, left, bottom, right)")
+        addInfoRow(key: "pane", title: "Largest clear area")
+        addInfoRow(key: "displayScale", title: "Display scale")
+        addInfoRow(key: "hairline", title: "Hairline")
+        addInfoRow(key: "cardPadding", title: "Card padding")
+        addInfoRow(key: "cellPadding", title: "Cell padding")
+
+        addDivider()
+        addSectionHeader("How the tiers work")
+        stackView.addArrangedSubview(UILabel.lmk_make(
+            .caption,
+            text: "Regular width and height give an extraLarge layout. Otherwise, the shorter side determines the tier. "
+                + "Up to 375 pt is compact, up to 402 pt is regular, and wider layouts are large.",
+            color: LMKColor.textPrimary
+        ))
         refreshValues()
     }
 
@@ -52,41 +54,57 @@ final class DeviceDisplayDetailViewController: DetailViewController {
         refreshValues()
     }
 
-    // MARK: - Rows
-
     private func addInfoRow(key: String, title: String) {
         let row = UIStackView(lmk_axis: .horizontal, spacing: LMKSpacing.small)
-        row.alignment = .firstBaseline
-        let titleLabel = UILabel.lmk_make(.body, text: title, color: LMKColor.textSecondary)
-        titleLabel.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        // The value hugs its content at the trailing edge of the row, so no alignment is forced (RTL flips it).
-        let valueLabel = UILabel.lmk_make(.bodyMedium, text: "…")
-        valueLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
-        row.addArrangedSubview(titleLabel)
-        row.addArrangedSubview(valueLabel)
+        let label = UILabel.lmk_make(.body, text: title)
+        let value = UILabel.lmk_make(.bodyMedium, text: "…")
+        label.numberOfLines = 0
+        value.numberOfLines = 0
+        value.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+        row.addArrangedSubview(label)
+        row.addArrangedSubview(value)
         stackView.addArrangedSubview(row)
-        valueLabels[key] = valueLabel
+        rows.append(row)
+        valueLabels[key] = value
     }
 
     private func refreshValues() {
         let traits = view.traitCollection
+        if let window = view.window {
+            let geometry = LMKScene.geometry(of: window)
+            setValue("windowSize", Self.format(geometry.size))
+            setValue("windowTier", "\(geometry.screenSize)")
+            setValue("windowClasses", "\(Self.name(geometry.horizontalSizeClass)) × \(Self.name(geometry.verticalSizeClass))")
+            let regions = geometry.reservedRegions
+            let fold = regions.divisions.first.map { $0.height > $0.width ? "Vertical" : "Horizontal" }
+            setValue("fold", fold ?? "None")
+            setValue("occlusions", "\(regions.occlusions.count)")
+        }
+        let safe = view.safeAreaLayoutGuide.layoutFrame
         let insets = view.safeAreaInsets
-        setValue("deviceType", "\(LMKDevice.deviceType)")
-        setValue("screenSize", "\(LMKDevice.screenSize)")
-        setValue("screenSizeForView", "\(LMKDevice.screenSize(for: view))")
-        setValue("hasTopNotch", LMKDevice.hasTopNotch ? "true" : "false")
-        setValue("windowSize", Self.format(view.window?.bounds.size ?? .zero))
         setValue("viewSize", Self.format(view.bounds.size))
+        setValue("screenSizeForView", "\(LMKDevice.screenSize(for: view))")
         setValue("sizeClasses", "\(Self.name(traits.horizontalSizeClass)) × \(Self.name(traits.verticalSizeClass))")
-        setValue("safeArea", String(format: "%.0f  %.0f  %.0f  %.0f", insets.top, insets.left, insets.bottom, insets.right))
-        setValue("displayScale", String(format: "%.1fx", traits.displayScale))
-        setValue("hairline", String(format: "%.3fpt", LMKLayout.hairline(for: view)))
-        setValue("cardPadding", String(format: "%.0fpt", LMKSpacing.cardPadding))
-        setValue("cellPadding", String(format: "%.0fpt", LMKSpacing.cellPaddingVertical))
+        setValue("safeArea", String(format: "%.0f, %.0f, %.0f, %.0f", insets.top, insets.left, insets.bottom, insets.right))
+        setValue("pane", Self.format(view.lmk_reservedRegions.largestPane(in: safe).size))
+        setValue("displayScale", String(format: "%.1f×", traits.displayScale))
+        setValue("hairline", String(format: "%.3f pt", LMKLayout.hairline(for: view)))
+        setValue("cardPadding", String(format: "%.0f pt", traits.lmkTheme.spacing.cardPadding(for: view)))
+        setValue("cellPadding", String(format: "%.0f pt", traits.lmkTheme.spacing.cellPaddingVertical(for: view)))
+
+        for row in rows {
+            let width = row.arrangedSubviews.reduce(row.spacing) { $0 + $1.intrinsicContentSize.width }
+            let stacked = traits.preferredContentSizeCategory.isAccessibilityCategory || width > row.bounds.width
+            let axis: NSLayoutConstraint.Axis = stacked ? .vertical : .horizontal
+            guard row.axis != axis else { continue }
+            row.axis = axis
+            row.alignment = stacked ? .fill : .firstBaseline
+        }
     }
 
     private func setValue(_ key: String, _ value: String) {
-        valueLabels[key]?.lmk_setText(value)
+        guard let label = valueLabels[key], label.text != value else { return }
+        label.lmk_setText(value)
     }
 
     private static func format(_ size: CGSize) -> String {

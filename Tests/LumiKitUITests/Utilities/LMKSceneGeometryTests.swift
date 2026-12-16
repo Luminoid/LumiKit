@@ -28,6 +28,27 @@ struct LMKSceneGeometryTests {
     }
 
     @Test
+    func `A size class change at constant bounds reaches geometry observers even within one tier`() {
+        let window = makeWindow()
+        defer { window.isHidden = true }
+        window.traitOverrides.horizontalSizeClass = .compact
+        window.traitOverrides.verticalSizeClass = .regular
+        window.updateTraitsIfNeeded()
+        var reports: [LMKScene.Geometry] = []
+        let observation = LMKScene.observeGeometry(of: window) { reports.append($0) }
+        defer { observation.cancel() }
+
+        window.traitOverrides.verticalSizeClass = .compact
+        window.updateTraitsIfNeeded()
+        window.layoutIfNeeded()
+        #expect(reports.first?.verticalSizeClass == .regular)
+        #expect(reports.last?.verticalSizeClass == .compact)
+        #expect(reports.first?.size == reports.last?.size)
+        #expect(reports.first?.screenSize == reports.last?.screenSize)
+        #expect(reports.last?.reservedRegions == window.lmk_reservedRegions)
+    }
+
+    @Test
     func `observeGeometry reports once at install and again when the window resizes`() {
         let window = makeWindow()
         var reports: [LMKScene.Geometry] = []
@@ -100,6 +121,10 @@ struct LMKSceneGeometryTests {
     @Test
     func `observeScreenSize fires only when the tier changes`() {
         let window = makeWindow(width: 390, height: 844)
+        // A regular × regular host always classifies as extraLarge, independent of bounds.
+        window.traitOverrides.horizontalSizeClass = .compact
+        window.updateTraitsIfNeeded()
+        defer { window.isHidden = true }
         var tiers: [LMKDevice.ScreenSize] = []
         let observation = LMKDevice.observeScreenSize(of: window) { tiers.append($0) }
         defer { observation.cancel() }

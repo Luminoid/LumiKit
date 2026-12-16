@@ -337,6 +337,36 @@ struct LMKPhotoGridViewControllerTests {
     }
 
     @Test
+    func `The grid measures and hits cells in the usable width when a side bar appears`() throws {
+        let source = MockPhotoGridDataSource(photoCount: 6)
+        defer { withExtendedLifetime(source) {} }
+        let grid = LMKPhotoGridViewController(columnCount: 3)
+        grid.dataSource = source
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 600, height: 700))
+        window.rootViewController = grid
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        grid.view.layoutIfNeeded()
+
+        for insets in [UIEdgeInsets(top: 10, left: 100, bottom: 20, right: 16), UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 80), .zero] {
+            grid.additionalSafeAreaInsets = insets
+            grid.view.setNeedsLayout()
+            grid.view.layoutIfNeeded()
+            grid.collectionView.layoutIfNeeded()
+            let safe = grid.view.safeAreaLayoutGuide.layoutFrame
+            #expect(grid.collectionView.frame.minX == safe.minX)
+            #expect(grid.collectionView.frame.maxX == safe.maxX)
+            #expect(grid.collectionView.frame.height == grid.view.bounds.height)
+            let pixel = LMKLayout.hairline(for: grid.view)
+            #expect(abs(grid.toolbarView.frame.midX - safe.midX) <= pixel)
+            #expect(abs(grid.emptyStateView.frame.midX - safe.midX) <= pixel)
+            let attributes = try #require(grid.collectionView.layoutAttributesForItem(at: IndexPath(item: 2, section: 0)))
+            #expect(attributes.frame.width == LMKPhotoGridViewController.cellSide(columnCount: 3, width: safe.width, spacing: grid.resolvedStyle.cellSpacing))
+            #expect(grid.item(atContentPoint: attributes.center) == 2)
+        }
+    }
+
+    @Test
     func `cells ask for thumbnails sized for the cell, never the full image`() async {
         let ds = MockPhotoGridDataSource(photoCount: 3)
         let grid = LMKPhotoGridViewController(columnCount: 3)
@@ -585,7 +615,9 @@ struct LMKPhotoGridViewControllerTests {
         #expect(grid.maximumColumnCount == 3, "390pt of width holds three 100pt cells")
         #expect(grid.resolvedStyle.columnCap == 8)
         #expect(grid.sortButton.style.foregroundColor == .orange)
-        #expect(grid.toolbarView.frame.maxY == grid.view.safeAreaLayoutGuide.layoutFrame.maxY - 40)
+        // A Catalyst window can round the two edges of an element independently.
+        let pixel = LMKLayout.hairline(for: grid.view)
+        #expect(abs(grid.toolbarView.frame.maxY - (grid.view.safeAreaLayoutGuide.layoutFrame.maxY - 40)) <= pixel)
         #expect((grid.sortButton.superview as? UIStackView)?.spacing == 30)
         #expect(grid.resolvedStyle.pinchStep == 0.6)
 
@@ -597,7 +629,7 @@ struct LMKPhotoGridViewControllerTests {
         #expect(imageView.layer.cornerRadius == 9)
         let overlay = try #require(cell.contentView.subviews.first { !($0 is UIImageView) && $0.backgroundColor != nil && !$0.isHidden && $0.bounds.size == cell.bounds.size })
         #expect(overlay.backgroundColor == UIColor.cyan.withAlphaComponent(0.5))
-        let badges = cell.contentView.subviews.filter { $0.bounds.size == CGSize(width: 30, height: 30) }
+        let badges = cell.contentView.subviews.filter { abs($0.bounds.width - 30) <= pixel && abs($0.bounds.height - 30) <= pixel }
         #expect(badges.count == 2, "the LIVE badge and the checkmark take the badge size")
         let glyph = try #require(badges.flatMap(\.subviews).compactMap { $0 as? UIImageView }.first)
         #expect(glyph.tintColor == .magenta)

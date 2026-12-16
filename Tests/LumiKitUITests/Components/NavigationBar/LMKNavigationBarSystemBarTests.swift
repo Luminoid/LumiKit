@@ -13,6 +13,32 @@ import UIKit
 @MainActor
 struct LMKNavigationBarSystemBarTests {
     @Test
+    func `Minimization sets only the scroll behavior and leaves older system bars intact`() {
+        let item = UINavigationItem(title: "Inbox")
+        let titleView = UIView()
+        item.titleView = titleView
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                item.navigationBarMinimization.safeAreaAdjustment = .disabled
+                item.lmk_setBarMinimization(.never)
+                #expect(item.navigationBarMinimization.minimizationBehavior == .never)
+                item.lmk_setBarMinimization(.onScrollUp)
+                #expect(item.navigationBarMinimization.minimizationBehavior == .onScrollUp)
+                item.lmk_setBarMinimization(.onScrollDown)
+                #expect(item.navigationBarMinimization.minimizationBehavior == .onScrollDown)
+                item.lmk_setBarMinimization(.automatic)
+                #expect(item.navigationBarMinimization.minimizationBehavior == .automatic)
+                #expect(item.navigationBarMinimization.safeAreaAdjustment == .disabled)
+            }
+        #endif
+        for behavior in LMKNavigationBar.Minimization.allCases {
+            item.lmk_setBarMinimization(behavior)
+            #expect(item.title == "Inbox")
+            #expect(item.titleView === titleView)
+        }
+    }
+
+    @Test
     func `makeBarButtonItem maps content, state, menu, identity, and roles`() throws {
         var tapped = false
         let menu = UIMenu(children: [UIAction(title: "One") { _ in }])

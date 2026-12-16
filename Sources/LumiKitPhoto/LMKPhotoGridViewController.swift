@@ -239,6 +239,7 @@ public final class LMKPhotoGridViewController: UIViewController, LMKThemeApplyin
     private var lastLayoutWidth: CGFloat = 0
     private var toolbarInsets = NSDirectionalEdgeInsets.zero
     private var toolbarBottomConstraint: Constraint?
+    private let footerGuide = LMKOverlayLayoutGuide()
     private var emptyStateInsetConstraint: Constraint?
     /// The browser's data source and delegate, mapping its display indices to the data
     /// source's, kept off the grid's public surface.
@@ -319,10 +320,15 @@ public final class LMKPhotoGridViewController: UIViewController, LMKThemeApplyin
 
     override public func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let currentWidth = view.bounds.width
+        footerGuide.update(for: view.lmk_reservedRegions, from: toolbarView.frame.minY, to: toolbarView.frame.maxY)
+        let currentWidth = collectionView.bounds.width
         if currentWidth != lastLayoutWidth, currentWidth > 0 {
+            let isResizing = lastLayoutWidth > 0
             lastLayoutWidth = currentWidth
+            // Consume the bounds change before asking the flow layout to remeasure its cells.
+            if isResizing { collectionView.layoutIfNeeded() }
             collectionView.collectionViewLayout.invalidateLayout()
+            collectionView.setNeedsLayout()
         }
         updateToolbarContentInset()
     }
@@ -347,14 +353,17 @@ public final class LMKPhotoGridViewController: UIViewController, LMKThemeApplyin
     private func setupUI() {
         view.addSubview(collectionView)
         collectionView.snp.makeConstraints { make in
-            make.edges.equalToSuperview()
+            // The vertical scroll view adjusts its top and bottom. The horizontal extent
+            // is also the coordinate space for column sizing, pinch anchors and selection.
+            make.top.bottom.equalToSuperview()
+            make.leading.trailing.equalTo(view.safeAreaLayoutGuide)
         }
 
         // The inset takes its value from the theme in `applyTheme`.
         emptyStateView.isHidden = true
         view.addSubview(emptyStateView)
         emptyStateView.snp.makeConstraints { make in
-            make.center.equalToSuperview()
+            make.centerY.equalTo(view.safeAreaLayoutGuide)
             emptyStateInsetConstraint = make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(0).constraint
         }
 
@@ -368,9 +377,10 @@ public final class LMKPhotoGridViewController: UIViewController, LMKThemeApplyin
         toolbarStack.snp.makeConstraints { make in
             make.directionalEdges.equalToSuperview().inset(toolbarInsets)
         }
+        footerGuide.install(in: view)
         view.addSubview(toolbarView)
         toolbarView.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
+            make.centerX.equalTo(footerGuide)
             toolbarBottomConstraint = make.bottom.equalTo(view.safeAreaLayoutGuide).offset(0).constraint
         }
         collectionView.addGestureRecognizer(pinchGesture)

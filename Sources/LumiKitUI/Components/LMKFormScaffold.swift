@@ -138,7 +138,7 @@ public enum LMKFormScaffold {
             make.bottom.equalTo(view.safeAreaLayoutGuide)
         }
         scrollView.addSubview(stack)
-        pin(stack, in: scrollView, insets: contentInsets ?? .lmk_all(LMKSpacing.cardPadding), widthMode: widthMode)
+        pin(stack, in: scrollView, insets: contentInsets ?? .lmk_all(view.traitCollection.lmkTheme.spacing.cardPadding(for: view)), widthMode: widthMode)
         // The stack's sides follow the safe area, not the content edges: the content is exactly as
         // wide as the frame, so the form only scrolls vertically.
         scrollView.contentLayoutGuide.snp.makeConstraints { $0.width.equalTo(scrollView.frameLayoutGuide) }

@@ -347,11 +347,11 @@ public final class LMKProgressViewController: UIViewController, LMKThemeApplying
         view.accessibilityViewIsModal = true
         view.addSubview(containerView)
         containerView.snp.makeConstraints { make in
-            make.centerX.equalToSuperview()
+            make.centerX.equalTo(view.safeAreaLayoutGuide)
             // Below required, so a container taller than the safe area keeps its top and bottom
             // (the cancel button) on screen instead of centering off it.
-            make.centerY.equalToSuperview().priority(.high)
-            containerWidthConstraint = make.width.equalTo(Self.defaultContainerWidth).constraint
+            make.centerY.equalTo(view.safeAreaLayoutGuide).priority(.high)
+            containerWidthConstraint = make.width.equalTo(Self.defaultContainerWidth).priority(.high).constraint
             horizontalSafeAreaInsetConstraints = [
                 make.leading.greaterThanOrEqualTo(view.safeAreaLayoutGuide).inset(0).constraint,
                 make.trailing.lessThanOrEqualTo(view.safeAreaLayoutGuide).inset(0).constraint,
@@ -361,7 +361,6 @@ public final class LMKProgressViewController: UIViewController, LMKThemeApplying
                 make.bottom.lessThanOrEqualTo(view.safeAreaLayoutGuide).inset(0).constraint,
             ]
         }
-        containerWidthConstraint?.update(priority: .high)
 
         activityIndicator.hidesWhenStopped = true
         statusImageView.contentMode = .scaleAspectFit

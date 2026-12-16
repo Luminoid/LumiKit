@@ -24,10 +24,6 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/SnapKit/SnapKit.git", from: "6.0.0"),
-        // SwiftPM resolves the full dependency graph, so every consumer, even one that
-        // links only LumiKitCore, fetches this package and its binary artifact at resolve
-        // time; only LumiKitLottie links it.
-        .package(url: "https://github.com/airbnb/lottie-spm.git", from: "4.4.0"),
     ],
     targets: [
         // MARK: - Core (Pure Foundation — Zero Dependencies)
@@ -42,10 +38,14 @@ let package = Package(
 
         // MARK: - UI (UIKit + SnapKit)
 
+        // Keep the 27.1 SDK check private to the UIKit implementation.
+        .target(name: "LMKUIKitRegions"),
+
         .target(
             name: "LumiKitUI",
             dependencies: [
                 "LumiKitCore",
+                "LMKUIKitRegions",
                 .product(name: "SnapKit", package: "SnapKit"),
             ],
             path: "Sources/LumiKitUI",
@@ -86,19 +86,13 @@ let package = Package(
             ] + warningsAsErrors
         ),
 
-        // MARK: - Lottie (Optional Lottie dependency)
+        // MARK: - Compatibility for the original refresh control import
 
         .target(
             name: "LumiKitLottie",
-            dependencies: [
-                "LumiKitUI",
-                .product(name: "Lottie", package: "lottie-spm"),
-            ],
+            dependencies: ["LumiKitUI"],
             path: "Sources/LumiKitLottie",
-            resources: [.process("Resources")],
-            swiftSettings: [
-                .defaultIsolation(MainActor.self),
-            ] + warningsAsErrors
+            swiftSettings: warningsAsErrors
         ),
 
         // MARK: - Tests

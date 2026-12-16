@@ -4,7 +4,7 @@ Every user-visible string in the kit is localized in English, Spanish, Simplifie
 
 ## What ships
 
-Each product carries its own string tables (`Resources/<locale>.lproj/Localizable.strings`), and each type that shows text has a nested `Strings` struct whose initializer defaults every field to the localized value:
+`LumiKitCore`, `LumiKitUI`, `LumiKitPhoto` and `LumiKitDebug` each carry string tables in `Resources/<locale>.lproj/Localizable.strings`. The refresh command uses the `LumiKitUI` table. Each type that shows text has a nested `Strings` struct whose initializer defaults every field to the localized value:
 
 ```swift
 public final class LMKSearchBar: UIView {
@@ -39,4 +39,4 @@ Strings with arguments use format specifiers (`%@`, `%lld`) and are resolved wit
 
 ## Contributing a language
 
-Add `<locale>.lproj/Localizable.strings` to every product's `Resources` folder with the same keys as `en.lproj`; a test per product checks that the key sets match and that no value equals its key.
+Add `<locale>.lproj/Localizable.strings` to each of these products' `Resources` folders with the same keys as `en.lproj`. A test per product checks that the key sets match and that no value equals its key.

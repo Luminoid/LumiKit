@@ -23,6 +23,30 @@ struct LMKSpacingTests {
     }
 
     @Test
+    func `Scoped padding follows the host window from unfolded to compact`() {
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 720, height: 680))
+        let child = UIView(frame: CGRect(x: 0, y: 0, width: 280, height: 500))
+        window.addSubview(child)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let spacing = LMKThemeTesting.distinct.spacing
+        window.traitOverrides.horizontalSizeClass = .regular
+        window.traitOverrides.verticalSizeClass = .regular
+        window.updateTraitsIfNeeded()
+        #if targetEnvironment(macCatalyst)
+            #expect(spacing.cardPadding(for: child) == spacing.cardPaddingMac)
+            #expect(spacing.cellPaddingVertical(for: child) == spacing.cellPaddingVerticalMac)
+        #else
+            #expect(spacing.cardPadding(for: child) == spacing.cardPaddingIPadCompact)
+            #expect(spacing.cellPaddingVertical(for: child) == spacing.cellPaddingVerticalIPadCompact)
+            window.traitOverrides.horizontalSizeClass = .compact
+            window.updateTraitsIfNeeded()
+            #expect(spacing.cardPadding(for: child) == spacing.large)
+            #expect(spacing.cellPaddingVertical(for: child) == spacing.small)
+        #endif
+    }
+
+    @Test
     func `Canvas-scaled paddings follow the key window's size classes`() {
         let config = LMKTheme.current.spacing
         let cardPadding = LMKSpacing.cardPadding

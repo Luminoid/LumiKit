@@ -118,6 +118,44 @@ struct LMKPhotoCropViewControllerTests {
     }
 
     @Test
+    func `The crop keeps selected pixels when only safe areas change and stays clear of controls`() throws {
+        let crop = LMKPhotoCropViewController(image: makeImage(CGSize(width: 800, height: 500)), initialAspectRatio: .free)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 720, height: 600))
+        window.rootViewController = crop
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        crop.view.layoutIfNeeded()
+        crop.currentZoomScale = 2
+        crop.updateImageViewFrame()
+        crop.cropFrame = crop.cropArea
+        crop.updateCropFrame()
+        let selection = try #require(LMKPhotoCropViewController.cropRect(cropFrame: crop.cropRect, imageFrame: crop.imageView.frame, imageSize: crop.image.size))
+
+        for insets in [UIEdgeInsets(top: 20, left: 180, bottom: 12, right: 0), UIEdgeInsets(top: 20, left: 0, bottom: 12, right: 180), .zero] {
+            crop.additionalSafeAreaInsets = insets
+            crop.view.setNeedsLayout()
+            crop.view.layoutIfNeeded()
+            let safe = crop.view.safeAreaLayoutGuide.layoutFrame
+            let handles = crop.cropRect.insetBy(dx: -crop.resolvedStyle.handleSide / 2, dy: -crop.resolvedStyle.handleSide / 2)
+            #expect(safe.contains(handles))
+            #expect(handles.minY >= max(crop.cancelButton.frame.maxY, crop.doneButton.frame.maxY))
+            #expect(handles.maxY <= crop.aspectRatioControl.frame.minY)
+            #expect(abs(crop.imageView.frame.midX - safe.midX) < 0.5)
+            let result = LMKPhotoCropViewController.cropRect(cropFrame: crop.cropRect, imageFrame: crop.imageView.frame, imageSize: crop.image.size)
+            #expect(result == selection)
+        }
+    }
+
+    @Test
+    func `A short crop area takes precedence over the preferred minimum without breaking the ratio`() {
+        let crop = makeLaidOutCrop(image: makeImage(), initialAspectRatio: .sixteenNine)
+        crop.style.minimumCropSize = 500
+        crop.updateCropFrame()
+        #expect(crop.cropArea.contains(crop.cropRect.insetBy(dx: 0.5, dy: 0.5)))
+        #expect(abs(crop.cropRect.width / crop.cropRect.height - 16 / 9) < 0.01)
+    }
+
+    @Test
     func `The pinch is on the editor's view so it works with the fingers inside the frame`() {
         let crop = makeLaidOutCrop(image: makeImage())
         #expect(crop.view.gestureRecognizers?.contains { $0 is UIPinchGestureRecognizer } == true)

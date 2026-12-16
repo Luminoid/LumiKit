@@ -2,11 +2,10 @@
 //  RefreshControlExample.swift
 //  LumiKitExample
 //
-//  Pull to Refresh: LMKLottieRefreshControl with the bundled ring.
+//  Pull to Refresh: LMKRefreshControl with the native ring.
 //
 
 import LumiKitCore
-import LumiKitLottie
 import LumiKitUI
 import SnapKit
 import UIKit
@@ -15,7 +14,7 @@ import UIKit
 
 final class RefreshControlDetailViewController: UIViewController, UITableViewDataSource {
     private let tableView = UITableView(frame: .zero, style: .insetGrouped)
-    private var refreshControl: LMKLottieRefreshControl?
+    private var refreshControl: LMKRefreshControl?
     private var refreshTask: Task<Void, Never>?
     private var rows = (1 ... 8).map { "Row \($0)" }
 
@@ -33,7 +32,7 @@ final class RefreshControlDetailViewController: UIViewController, UITableViewDat
 
         // `install` returns nil under the Mac idiom (UIRefreshControl is unsupported there);
         // the Command-R key command below covers that case.
-        refreshControl = LMKLottieRefreshControl.install(on: tableView, style: LMKLottieRefreshControl.Style(tintColor: LMKColor.primary)) { [weak self] in
+        refreshControl = LMKRefreshControl.install(on: tableView) { [weak self] in
             self?.refresh()
         }
         if refreshControl == nil {
@@ -48,7 +47,7 @@ final class RefreshControlDetailViewController: UIViewController, UITableViewDat
     override var canBecomeFirstResponder: Bool { true }
 
     override var keyCommands: [UIKeyCommand]? {
-        [LMKLottieRefreshControl.makeRefreshKeyCommand(action: #selector(refreshFromKeyCommand))]
+        [LMKRefreshControl.makeRefreshKeyCommand(action: #selector(refreshFromKeyCommand))]
     }
 
     @objc private func refreshFromKeyCommand() {
@@ -86,7 +85,11 @@ final class RefreshControlDetailViewController: UIViewController, UITableViewDat
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
         let cell = tableView.dequeueReusableCell(withIdentifier: "row", for: indexPath)
-        cell.lmk_applyListRow(LMKListRowConfiguration(title: rows[indexPath.row], trailing: .none))
+        let title = rows[indexPath.row]
+        cell.lmk_applyListRow(LMKListRowConfiguration(title: title, trailing: .none))
+        cell.isAccessibilityElement = true
+        cell.accessibilityLabel = title
+        cell.accessibilityTraits = .staticText
         return cell
     }
 }

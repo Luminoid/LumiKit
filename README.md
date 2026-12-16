@@ -16,10 +16,10 @@ A UIKit design system and component kit for iOS 18+, iPadOS, and Mac Catalyst, w
 | Product | Depends on | What it holds |
 |---|---|---|
 | `LumiKitCore` | Foundation | `LMKLogger`, `LMKDate` and `LMKDateFormat`, `LMKFormat`, `LMKFile`, `LMKConcurrency`, `LMKURLValidator`, Gregorian calendar day and selection types, string and collection extensions |
-| `LumiKitUI` | Core, SnapKit | Tokens and the theme, styles, components, controls, lists, navigation, calendar, detail cards, alerts, toasts, share sheet, haptics, animation, utilities, UIKit extensions |
+| `LumiKitUI` | Core, SnapKit | Tokens and the theme, styles, components, controls, pull-to-refresh, lists, navigation, calendar, detail cards, alerts, toasts, share sheet, haptics, animation, utilities, UIKit extensions |
 | `LumiKitPhoto` | Core, UI | Photo browser, photo grid, crop editor, pick-and-crop coordinator, share preview, `LMKPhotoMetadata` |
 | `LumiKitDebug` | Core, UI | `LMKNetworkLogger` (URLProtocol capture with redaction) and the request inspector; DEBUG builds only |
-| `LumiKitLottie` | UI, Lottie | `LMKLottieRefreshControl` with its bundled ring animation |
+| `LumiKitLottie` | UI | Compatibility aliases for `LMKRefreshControl` and its theme style |
 
 Link `LumiKitPhoto` only where you show photos, and `LumiKitDebug` only in debug builds. `LumiKitUI` links `LumiKitCore` but does not re-export it: import `LumiKitCore` in files that name its types.
 
@@ -39,7 +39,7 @@ Link `LumiKitPhoto` only where you show photos, and `LumiKitDebug` only in debug
 
 ## Requirements
 
-Swift 6.2 or later (Xcode 26 or Xcode 27), iOS 18 / Mac Catalyst 18 as the floor (`LumiKitCore` and `LumiKitDebug` also build for macOS 15). iOS 26 features (Liquid Glass, concentric corners, scroll-edge effects, tab bar minimize, and more) are adopted behind `#available` with same-API fallbacks, so callers never gate. Details in [docs/PLATFORM.md](docs/PLATFORM.md).
+LumiKit supports Swift 6.2 or later, Xcode 26 and 27, iOS 18 and Mac Catalyst 18. `LumiKitCore` and `LumiKitDebug` also build for macOS 15. Newer SDKs enable Liquid Glass, iOS 27 navigation and menu preferences, and iPhone Duo reserved regions on iOS 27.1 or later. The same LumiKit calls work on older systems. See [platform support](docs/PLATFORM.md).
 
 ## Installation
 
@@ -51,12 +51,13 @@ targets: [
     .target(name: "MyApp", dependencies: [
         .product(name: "LumiKitUI", package: "LumiKit"),
         .product(name: "LumiKitPhoto", package: "LumiKit"),   // optional
-        .product(name: "LumiKitLottie", package: "LumiKit"),  // optional
     ]),
 ]
 ```
 
-Upgrading from 0.x: read [docs/MIGRATION-1.0.md](docs/MIGRATION-1.0.md) and run `Scripts/migrate-1.0.sh <your-app> --dry-run`.
+The `1.0.0` release still resolves Lottie. On `main`, `LumiKitUI` includes [native pull-to-refresh](Sources/LumiKitUI/LumiKitUI.docc/ControlCatalog.md#pull-to-refresh). SnapKit is the only third-party dependency. Apps using the 1.x refresh control can [migrate to `LMKRefreshControl`](Sources/LumiKitLottie/LumiKitLottie.docc/LumiKitLottie.md) before dropping the compatibility product.
+
+If you're upgrading from 0.x, read [docs/MIGRATION-1.0.md](docs/MIGRATION-1.0.md) and run `Scripts/migrate-1.0.sh <your-app> --dry-run`.
 
 ## Quick start
 
@@ -110,7 +111,9 @@ LMKLogger.error("Upload failed", private: fileURL.path, error: error, category: 
 
 ## Example app
 
-`Example/` is a catalog of 69 pages in 12 sections (Foundations, Buttons & Controls, Text Input & Forms, Labels & Indicators, Cards & Lists, Dates, Navigation, Feedback & Status, Sheets & Panels, Photos & Media, Utilities, Debug), with search and a live theme switcher. Generate it with [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+`Example/` is a catalog of 69 pages in 12 sections (Foundations, Buttons & Controls, Text Input & Forms, Labels & Indicators, Cards & Lists, Dates, Navigation, Feedback & Status, Sheets & Panels, Photos & Media, Utilities, Debug), with search and a live theme switcher. On wide displays the catalog opens beside **Device & Display**, where you can compare the window and page as you resize or fold. Try **Tab Bar** for adaptive navigation, **Navigation Bar** for scroll behavior and **Menus** for symbol visibility.
+
+Generate it with [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
 ```bash
 cd Example && xcodegen generate && open LumiKitExample.xcodeproj

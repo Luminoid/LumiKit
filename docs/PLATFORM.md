@@ -1,14 +1,14 @@
 # Platform support
 
-LumiKit 1.0 targets iOS 18, iPadOS 18, and Mac Catalyst 18. `LumiKitCore` and `LumiKitDebug` also build natively for macOS 15. The package is built and tested with Xcode 26 (Swift 6.2) and Xcode 27 (Swift 6.4), on the iOS 26 simulator; CI runs the test suite under both.
+LumiKit targets iOS 18, iPadOS 18, and Mac Catalyst 18. `LumiKitCore` and `LumiKitDebug` also build natively for macOS 15. The package is built and tested with Xcode 26 (Swift 6.2) and Xcode 27 (Swift 6.4), on the iOS 26 simulator; CI runs the test suite under both.
 
 ## Rules
 
-1. **The floor is iOS 18.** Any API newer than the floor is used behind `if #available(iOS 26, *)` with a fallback that keeps the same LumiKit API on the other branch. A consumer never gates a LumiKit call.
+1. **The floor is iOS 18.** The kit checks the SDK and OS version internally and keeps the same public API on older systems.
 2. **Layout comes from size classes and window bounds**, never from `UIScreen.main`, the device idiom, or the interface orientation. Resizable windows, Slide Over, Stage Manager, and foldable displays all change size at runtime; `LMKDevice.screenSize(for:)`, `LMKScene.observeGeometry(of:onChange:)`, and `LMKDevice.observeScreenSize(of:onChange:)` report those changes.
 3. **Safe areas per edge.** Overlays clamp against the leading and trailing insets as well as top and bottom, and content measures its sides from the safe area while backgrounds stay full-bleed: an iOS 26 tab bar or split view sidebar floats over the content beside it (iPad and Mac) and reports itself as that content's leading safe area.
 4. **Every gated path has a test** that runs the new branch on a current simulator and asserts the fallback's configuration where the fallback can be reached.
-5. **Mac Catalyst is a first-class target.** The Example app builds for the Mac idiom (`TARGETED_DEVICE_FAMILY` 1, 2, 6). Pointer effects go through `LMKPointerStyle`, forms and sheets carry key commands, and the UIKit behaviors that differ under the Mac idiom are handled in the kit. A system navigation bar lives in the window toolbar, and its title is the one the title bar shows: an app with system navigation bars calls `LMKScene.configureMacWindow` with `hidesTitleBar: false`, and `LMKNavigationController` restores the toolbar's back button, which a dismissed full-screen presentation drops, and collapses the sidebar of a split view presented over it as that is dismissed (otherwise the toolbar keeps the sidebar's edge and the back button sits a sidebar's width in). The toolbar shows no `titleView`, so `LMKSegmentedPageViewController` puts its control in the toolbar's center item group, and a card page pushed onto a stack whose bar shows hands its title and items to the toolbar instead of drawing a second header. Beyond that: `UISlider` track and thumb tints throw (only `tintColor` is applied); a wheel `UIDatePicker` throws, so `LMKDatePicker` applies `Configuration.resolvedPickerStyle(for:)`, which turns `.wheels` into `.inline` for the date and date-and-time modes and `.compact` for time under the Mac idiom (hosts that build their own picker go through `LMKDatePicker.makePicker(_:)` or the resolver); `UIRefreshControl` subclasses are unsupported (`LMKLottieRefreshControl.install(on:)` returns `nil` and `makeRefreshKeyCommand` offers Command-R instead); and a `UIButton` draws as a bare title, so `LMKButton` and the chip's dismiss button set `preferredBehavioralStyle = .pad` to keep their iOS look. CI builds the Example for the Mac idiom (`make example-catalyst`).
+5. **Mac Catalyst is a first-class target.** The Example app builds for the Mac idiom (`TARGETED_DEVICE_FAMILY` 1, 2, 6). Pointer effects go through `LMKPointerStyle`, forms and sheets carry key commands, and the UIKit behaviors that differ under the Mac idiom are handled in the kit. A system navigation bar lives in the window toolbar, and its title is the one the title bar shows: an app with system navigation bars calls `LMKScene.configureMacWindow` with `hidesTitleBar: false`, and `LMKNavigationController` restores the toolbar's back button, which a dismissed full-screen presentation drops, and collapses the sidebar of a split view presented over it as that is dismissed (otherwise the toolbar keeps the sidebar's edge and the back button sits a sidebar's width in). The toolbar shows no `titleView`, so `LMKSegmentedPageViewController` puts its control in the toolbar's center item group, and a card page pushed onto a stack whose bar shows hands its title and items to the toolbar instead of drawing a second header. Beyond that: `UISlider` track and thumb tints throw (only `tintColor` is applied); a wheel `UIDatePicker` throws, so `LMKDatePicker` applies `Configuration.resolvedPickerStyle(for:)`, which turns `.wheels` into `.inline` for the date and date-and-time modes and `.compact` for time under the Mac idiom (hosts that build their own picker go through `LMKDatePicker.makePicker(_:)` or the resolver); `UIRefreshControl` subclasses are unsupported (`LMKRefreshControl.install(on:style:onRefresh:)` returns `nil` and `makeRefreshKeyCommand` offers Command-R instead); and a `UIButton` draws as a bare title, so `LMKButton` and the chip's dismiss button set `preferredBehavioralStyle = .pad` to keep their iOS look. CI builds the Example for the Mac idiom (`make example-catalyst`).
 
 ## iOS 26 adoptions
 
@@ -43,9 +43,25 @@ Two iOS 26 APIs were reviewed and not adopted: `UIView.updateProperties()` (the 
 - iPad, Mac, and any regular-width, regular-height window: `.extraLarge`; `LMKSpacing.cardPadding` and `cellPaddingVertical` tier by the shortest side.
 - The tiers are re-read on window resize and trait change, so an iPad window resized to a phone width, a Slide Over pane, or a folding display gets the matching values.
 
-## iOS 27 follow-ups
+## iOS 27 and iPhone Duo
 
-These need the iOS 27 SDK and land in a 1.x release the same gated way: `navigationItem.barMinimizationBehavior`, `tabBarController.sidebar.preferredPlacement`, `prominentTabIdentifier`, `UIMenuElement.preferredImageVisibility`, and in 27.1 `UIHingeInteraction`, `UIViewReservedRegion`, and `UIArrangementViewController` for folding devices.
+| LumiKit API | Behavior | Earlier systems or SDKs |
+|---|---|---|
+| `UINavigationItem.lmk_setBarMinimization(_:)` | Sets the system navigation bar’s scroll direction or disables minimization. Keeps the item’s safe-area and restoration preferences. | UIKit defaults |
+| `LMKTabBarController.Style.sidebarPlacement` | In regular width and height, choose `.automatic`, `.sidebar` or `.tabBar`. The default is `.tabBar`. The existing `prefersSidebarOnIPad` option still works. | Sidebar-capable mode where supported, without the placement preference |
+| `LMKTabBarController.Style.prominentTabIdentifier` | Emphasizes a visible tab by its LumiKit identifier, including a search tab. | UIKit defaults |
+| `LMKMenu.ImageVisibility` | Options, actions and submenus can request a visible or hidden symbol. The selected sort requests a visible direction arrow by default. | Keeps the supplied images and native checkmarks |
+| `UIView.lmk_reservedRegions` | On iOS 27.1 or later, returns active folds and occlusions in the view’s coordinates. The frames include system margins. | Empty regions, also on Mac Catalyst |
+
+Build the host app with the [iOS 27.1 SDK or later](https://developer.apple.com/iphone-duo/prepare/) for edge-to-edge displays and vertical system bars on iPhone Duo. The Example uses a native split view for the catalog. UIKit adapts its columns as the window changes. Custom overlays and photo controls use the safe area and check for [reserved regions](https://developer.apple.com/documentation/uikit/uiview/reservedregion) where they appear.
+
+Read geometry from the view that positions the content during layout. For example, to fit an editor into a single pane:
+
+```swift
+let frame = view.lmk_reservedRegions.largestPane(in: view.safeAreaLayoutGuide.layoutFrame)
+```
+
+The result is the input rectangle when nothing intersects it, or zero if no space remains. Keep background imagery full-bleed. For window-level changes, `LMKScene.observeGeometry(of:onChange:)` reports both size classes and reserved regions in window coordinates. Use `view.traitCollection.lmkTheme.spacing.cardPadding(for: view)` and `cellPaddingVertical(for:)` to resolve padding in the correct scene.
 
 Consuming apps built with the iOS 27 SDK must use the scene-based lifecycle and declare a launch screen; `UIApplication.statusBar*` is deprecated in favor of `UIWindowScene.statusBarManager`. LumiKit itself needs nothing for that transition.
 

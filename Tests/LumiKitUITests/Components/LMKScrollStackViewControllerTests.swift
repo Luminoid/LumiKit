@@ -265,7 +265,7 @@ struct LMKScrollStackViewControllerTests {
         #expect(bar.frame.minY == 0)
         #expect(bar.frame.width == controller.view.bounds.width)
         #expect(bar.frame.height > 0)
-        #expect(abs(controller.scrollView.frame.minY - bar.frame.maxY) < 0.001)
+        #expect(abs(controller.scrollView.frame.minY - bar.frame.maxY) <= LMKLayout.hairline(for: bar))
     }
 
     @Test

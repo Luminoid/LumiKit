@@ -10,16 +10,17 @@ import LumiKitUI
 import UIKit
 
 extension LMKPhotoCropViewController {
-    /// The rect the crop frame may occupy: inside the padding, above the aspect ratio control.
-    var boundaryRect: CGRect {
-        let padding = resolvedStyle.padding(theme: traitCollection.lmkTheme)
-        let controlTop = aspectRatioControl.frame.height > 0 ? aspectRatioControl.frame.minY : view.bounds.height - padding
-        return CGRect(
-            x: padding,
-            y: padding,
-            width: max(0, view.bounds.width - padding * 2),
-            height: max(0, controlTop - padding * 2)
-        )
+    /// Keep the handles and the part of the photo they select in one unobstructed pane.
+    private var editingBoundary: CGRect {
+        let safe = view.safeAreaLayoutGuide.layoutFrame
+        let top = max(safe.minY, cancelButton.frame.maxY, doneButton.frame.maxY)
+        let bottom = aspectRatioControl.frame.isEmpty ? safe.maxY : min(safe.maxY, aspectRatioControl.frame.minY)
+        guard bottom > top else { return .zero }
+        let available = CGRect(x: safe.minX, y: top, width: safe.width, height: bottom - top)
+        let pane = view.lmk_reservedRegions.largestPane(in: available)
+        let padding = max(resolvedStyle.padding(theme: traitCollection.lmkTheme), resolvedStyle.handleSide / 2)
+        guard pane.width > 2 * padding, pane.height > 2 * padding else { return .zero }
+        return pane.insetBy(dx: padding, dy: padding)
     }
 
     /// Where the crop frame may sit: the boundary rect, narrowed to the image when the image
@@ -34,21 +35,29 @@ extension LMKPhotoCropViewController {
     }
 
     func updateLayout() {
-        guard view.bounds.width > 0, view.bounds.height > 0 else { return }
-        // A new view size (a rotation, a window resize, another padding) moves the image; the
-        // crop frame follows the part of the photo it covered, instead of staying put over
-        // another part of it.
-        let imageMoved = view.bounds.size != lastViewSize
+        // A fold or a side bar can move the editor without changing the view's bounds. Ignore
+        // temporary empty layouts, keeping the last valid frame for the next remap.
+        let area = editingBoundary
+        guard !area.isEmpty else { return }
         let previousImageFrame = imageView.frame
+        if area != boundaryRect, currentZoomScale > 1, !previousImageFrame.isEmpty, !cropFrame.isEmpty {
+            // Zoom out only as far as needed to fit an off-center selection after a resize.
+            let spanX = cropFrame.width + 2 * abs(cropFrame.midX - previousImageFrame.midX)
+            let spanY = cropFrame.height + 2 * abs(cropFrame.midY - previousImageFrame.midY)
+            let maxScale = min(area.width / spanX, area.height / spanY) * previousImageFrame.width / image.size.width
+            currentZoomScale = max(1, min(currentZoomScale, maxScale / baseScale(in: area)))
+        }
+        boundaryRect = area
         updateImageViewFrame()
         if needsInitialLayout {
             needsInitialLayout = false
             createInitialCropFrame()
         } else {
-            if imageMoved, !previousImageFrame.isEmpty {
+            if previousImageFrame != imageView.frame {
                 cropFrame = Self.remapped(cropFrame, from: previousImageFrame, to: imageView.frame)
             }
-            updateCropFrame()
+            // A selection that becomes smaller than the drag minimum still covers the same pixels.
+            updateCropFrame(enforceMinimum: false)
         }
         updateOverlayMask()
         updateHandlePositions()
@@ -56,20 +65,18 @@ extension LMKPhotoCropViewController {
         bringChromeToFront()
     }
 
+    private func baseScale(in area: CGRect) -> CGFloat {
+        min(area.width / image.size.width, area.height / image.size.height)
+    }
+
     func updateImageViewFrame() {
-        guard image.size.width > 0, image.size.height > 0 else { return }
-        let viewSize = view.bounds.size
-        if viewSize != lastViewSize {
-            lastViewSize = viewSize
-            let padding = resolvedStyle.padding(theme: traitCollection.lmkTheme)
-            let available = CGSize(width: max(1, viewSize.width - padding * 2), height: max(1, viewSize.height - padding * 2))
-            cachedBaseScale = min(available.width / image.size.width, available.height / image.size.height)
-        }
-        let scaledWidth = image.size.width * cachedBaseScale * currentZoomScale
-        let scaledHeight = image.size.height * cachedBaseScale * currentZoomScale
+        guard image.size.width > 0, image.size.height > 0, !boundaryRect.isEmpty else { return }
+        let scale = baseScale(in: boundaryRect) * currentZoomScale
+        let scaledWidth = image.size.width * scale
+        let scaledHeight = image.size.height * scale
         imageView.frame = CGRect(
-            x: (viewSize.width - scaledWidth) / 2,
-            y: (viewSize.height - scaledHeight) / 2,
+            x: boundaryRect.midX - scaledWidth / 2,
+            y: boundaryRect.midY - scaledHeight / 2,
             width: scaledWidth,
             height: scaledHeight
         )
@@ -90,14 +97,15 @@ extension LMKPhotoCropViewController {
     /// Fits the crop frame into the crop area (keeping a locked ratio: the frame shrinks as a
     /// whole when the area shrinks, never one side alone) and above the minimum size, then
     /// moves the view.
-    func updateCropFrame(updateHandles: Bool = true) {
+    func updateCropFrame(updateHandles: Bool = true, enforceMinimum: Bool = true) {
         let bounds = cropArea
-        let minimum = resolvedStyle.minimumCropSide(theme: traitCollection.lmkTheme)
+        let minimum = enforceMinimum ? resolvedStyle.minimumCropSide(theme: traitCollection.lmkTheme) : 0
         var frame = cropFrame
         if let ratio = currentAspectRatio.ratio {
+            frame.size = CGSize(width: max(minimum, frame.width), height: max(minimum, frame.height))
             frame = Self.reshaped(frame, toRatio: ratio, maximum: bounds.size)
         }
-        cropFrame = Self.clamped(frame, within: bounds, minimumSize: minimum)
+        cropFrame = Self.clamped(frame, within: bounds, minimumSize: currentAspectRatio.ratio == nil ? minimum : 0)
         cropFrameView.frame = cropFrame
         cropFrameAccessibilityElement.update()
         if updateHandles {
@@ -235,11 +243,11 @@ extension LMKPhotoCropViewController {
         )
     }
 
-    /// `frame` moved and shrunk into `bounds`, never below `minimumSize` on either side.
+    /// `frame` moved and shrunk into `bounds`, respecting `minimumSize` where it fits.
     nonisolated static func clamped(_ frame: CGRect, within bounds: CGRect, minimumSize: CGFloat) -> CGRect {
         var result = frame
-        result.size.width = max(minimumSize, min(result.width, bounds.width))
-        result.size.height = max(minimumSize, min(result.height, bounds.height))
+        result.size.width = min(bounds.width, max(result.width, minimumSize))
+        result.size.height = min(bounds.height, max(result.height, minimumSize))
         result.origin.x = max(bounds.minX, min(result.origin.x, bounds.maxX - result.width))
         result.origin.y = max(bounds.minY, min(result.origin.y, bounds.maxY - result.height))
         return result

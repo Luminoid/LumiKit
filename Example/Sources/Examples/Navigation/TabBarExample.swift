@@ -2,7 +2,7 @@
 //  TabBarExample.swift
 //  LumiKitExample
 //
-//  Tab Bar: LMKTabBarController: lazy roots, badges, sidebar, iOS 26 accessory.
+//  Tab Bar: lazy roots, badges, adaptive sidebar, prominent tab, and accessory.
 //
 
 import LumiKitUI
@@ -11,13 +11,15 @@ import UIKit
 // MARK: - Tab Bar
 
 final class TabBarDetailViewController: DetailViewController {
-    private let sidebarSwitch = TabBarDetailViewController.makeSwitch(label: "Sidebar on iPad")
+    private let sidebarSwitch = TabBarDetailViewController.makeSwitch(label: "Prefer a sidebar in regular windows", isOn: true)
     private let minimizeSwitch = TabBarDetailViewController.makeSwitch(label: "Minimize on scroll")
+    private let prominentSwitch = TabBarDetailViewController.makeSwitch(label: "Emphasize Calendar")
     private let opaqueSwitch = TabBarDetailViewController.makeSwitch(label: "Opaque background")
 
-    private static func makeSwitch(label: String) -> LMKSwitch {
+    private static func makeSwitch(label: String, isOn: Bool = false) -> LMKSwitch {
         let toggle = LMKSwitch()
         toggle.accessibilityLabel = label
+        toggle.isOn = isOn
         return toggle
     }
 
@@ -25,26 +27,34 @@ final class TabBarDetailViewController: DetailViewController {
         addSectionHeader("LMKTabBarController")
         stackView.addArrangedSubview(UILabel.lmk_make(
             .caption,
-            text: "Built on the iOS 18 UITab model: roots are created on first selection, each wrapped in an LMKNavigationController, "
-                + "selection goes through identifiers, ⌘1…⌘3 switch tabs on iPad, and the appearance comes from theme.tabBar. "
-                + "On iOS 26 the bar can minimize on scroll and host a bottom accessory."
+            text: "Select a tab, then resize the window or unfold iPhone Duo. A sidebar can appear when both size classes are regular. "
+                + "The selection and each tab’s navigation stack stay in place.",
+            color: LMKColor.textPrimary
         ))
-        stackView.addArrangedSubview(makeRow("Sidebar on iPad / Mac", sidebarSwitch))
-        stackView.addArrangedSubview(makeRow("Minimize on scroll (iOS 26)", minimizeSwitch))
+        stackView.addArrangedSubview(makeRow("Prefer a sidebar in regular windows", sidebarSwitch))
+        if #available(iOS 26, *) {
+            stackView.addArrangedSubview(makeRow("Minimize on scroll", minimizeSwitch))
+        }
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                stackView.addArrangedSubview(makeRow("Emphasize Calendar", prominentSwitch))
+            }
+        #endif
         stackView.addArrangedSubview(makeRow("Opaque background (no glass)", opaqueSwitch))
         let present = LMKButton(title: "Present Tab Bar", style: .filled(.primary), target: self, action: #selector(presentTabBar))
         stackView.addArrangedSubview(present)
     }
 
     private func makeRow(_ title: String, _ control: UIView) -> UIStackView {
-        UIStackView(lmk_axis: .horizontal, spacing: LMKSpacing.medium, alignment: .center, arrangedSubviews: [UILabel.lmk_make(.body, text: title), UIView(), control])
+        UIStackView(lmk_axis: .horizontal, spacing: LMKSpacing.medium, alignment: .center, arrangedSubviews: [UILabel.lmk_make(.body, text: title), control])
     }
 
     @objc private func presentTabBar() {
         let style = LMKTabBarController.Style(
             forcesOpaqueBackground: opaqueSwitch.isOn,
             minimizesOnScroll: minimizeSwitch.isOn,
-            prefersSidebarOnIPad: sidebarSwitch.isOn
+            sidebarPlacement: sidebarSwitch.isOn ? .sidebar : .tabBar,
+            prominentTabIdentifier: prominentSwitch.isOn ? "calendar" : nil
         )
         let controller = DemoTabBarController(style: style)
         controller.modalPresentationStyle = .fullScreen
@@ -63,7 +73,7 @@ private final class DemoTabBarController: LMKTabBarController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let accessory = UILabel.lmk_make(.captionMedium, text: "Bottom accessory (iOS 26)", color: LMKColor.textSecondary)
+        let accessory = UILabel.lmk_make(.captionMedium, text: "Tab accessory", color: LMKColor.textSecondary)
         accessory.textAlignment = .center
         setBottomAccessory(accessory)
     }
@@ -82,11 +92,11 @@ private final class DemoTabRootViewController: LMKScrollStackViewController {
         addSectionHeader(name)
         stackView.addArrangedSubview(UILabel.lmk_make(
             .caption,
-            text: "This root was created the first time its tab was selected. Reorder or badge tabs from the buttons below; tap the selected tab again to pop to the root."
+            text: "Each tab loads on first selection. Move the first tab to the end to see the Calendar badge follow its tab."
         ))
-        let reorder = LMKButton(title: "Reverse tab order", style: .tinted()) { [weak self] in
-            guard let tabBar = self?.tabBarController as? LMKTabBarController else { return }
-            tabBar.reorderTabs(identifiers: tabBar.identifiers.reversed())
+        let reorder = LMKButton(title: "Move first tab to end", style: .tinted()) { [weak self] in
+            guard let tabBar = self?.tabBarController as? LMKTabBarController, let first = tabBar.identifiers.first else { return }
+            tabBar.reorderTabs(identifiers: Array(tabBar.identifiers.dropFirst()) + [first])
         }
         let badge = LMKButton(title: "Toggle Calendar badge", style: .tinted()) { [weak self] in
             guard let tabBar = self?.tabBarController as? LMKTabBarController else { return }
@@ -99,7 +109,7 @@ private final class DemoTabRootViewController: LMKScrollStackViewController {
             stackView.addArrangedSubview(button)
         }
         for index in 0 ..< 30 {
-            stackView.addArrangedSubview(UILabel.lmk_make(.body, text: "Row \(index + 1) (scroll to see the bar minimize on iOS 26)"))
+            stackView.addArrangedSubview(UILabel.lmk_make(.body, text: "Row \(index + 1)"))
         }
     }
 }

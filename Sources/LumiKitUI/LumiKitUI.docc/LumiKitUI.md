@@ -76,6 +76,7 @@ Start with <doc:GettingStarted>, then <doc:Theming> and <doc:Styling>.
 - ``LMKButton``
 - ``LMKCheckbox``
 - ``LMKRatingControl``
+- ``LMKRefreshControl``
 - ``LMKSegmentedControl``
 - ``LMKSlider``
 - ``LMKSwitch``

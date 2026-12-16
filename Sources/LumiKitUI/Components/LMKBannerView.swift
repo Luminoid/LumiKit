@@ -174,6 +174,8 @@ public final class LMKBannerView: UIView, LMKThemeApplying {
     private var contentInsetsConstraint: Constraint?
     private var minimumHeightConstraint: Constraint?
     /// The floating placement made by `show(in:)`, updated from `applyTheme` while floating.
+    private let placementGuide = LMKOverlayLayoutGuide()
+    private var floatingMargin: CGFloat?
     private var floatingTopConstraint: Constraint?
     private var floatingMarginConstraints: [Constraint] = []
     private var floatingMaxWidthConstraint: Constraint?
@@ -243,9 +245,21 @@ public final class LMKBannerView: UIView, LMKThemeApplying {
         updateAccessibilityElements()
     }
 
+    override public func willMove(toSuperview newSuperview: UIView?) {
+        super.willMove(toSuperview: newSuperview)
+        if newSuperview !== superview { placementGuide.remove() }
+    }
+
     override public func layoutSubviews() {
         super.layoutSubviews()
         lmk_layoutSurfaceIfNeeded()
+        if isFloating, let host = superview {
+            placementGuide.update(for: host.lmk_reservedRegions, from: center.y - bounds.height / 2, to: center.y + bounds.height / 2)
+            let theme = traitCollection.lmkTheme
+            if floatingMargin != (resolved.horizontalMargin ?? theme.spacing.cardPadding(for: host)) {
+                updateFloatingPlacement(theme: theme)
+            }
+        }
         updateScrollInset(animated: false)
     }
 
@@ -292,9 +306,8 @@ public final class LMKBannerView: UIView, LMKThemeApplying {
 
     /// The margins, gap, and width cap of a floating banner, from the style and the theme.
     private func updateFloatingPlacement(theme: LMKTheme) {
-        // `cardPadding` follows the window's canvas tier; it has no per-theme twin and is re-read on every pass.
-        // swiftlint:disable:next no_global_token_proxies_in_components
-        let margin = resolved.horizontalMargin ?? LMKSpacing.cardPadding
+        let margin = resolved.horizontalMargin ?? theme.spacing.cardPadding(for: superview ?? self)
+        floatingMargin = margin
         floatingTopConstraint?.update(offset: resolved.verticalMargin ?? theme.spacing.small)
         floatingMarginConstraints.forEach { $0.update(inset: margin) }
         floatingMaxWidthConstraint?.update(offset: resolved.maxWidth ?? theme.layout.readableContentMaxWidth)
@@ -339,6 +352,7 @@ public final class LMKBannerView: UIView, LMKThemeApplying {
         isDismissing = false
         isFloating = true
         hostView.addSubview(self)
+        placementGuide.install(in: hostView)
         let anchor = anchor ?? hostView.subviews.first { $0 is LMKNavigationBar }
         snp.remakeConstraints { make in
             if let anchor {
@@ -346,16 +360,16 @@ public final class LMKBannerView: UIView, LMKThemeApplying {
             } else {
                 floatingTopConstraint = make.top.equalTo(hostView.safeAreaLayoutGuide.snp.top).offset(0).constraint
             }
-            make.centerX.equalToSuperview()
+            make.centerX.equalTo(placementGuide)
             floatingMarginConstraints = [
-                make.leading.greaterThanOrEqualTo(hostView.safeAreaLayoutGuide).inset(0).constraint,
-                make.trailing.lessThanOrEqualTo(hostView.safeAreaLayoutGuide).inset(0).constraint,
+                make.leading.greaterThanOrEqualTo(placementGuide).inset(0).constraint,
+                make.trailing.lessThanOrEqualTo(placementGuide).inset(0).constraint,
             ]
             // Starts at the current cap, never zero: a zero cap conflicts with the content insets
             // until `applyTheme` below sets it.
             floatingMaxWidthConstraint = make.width.lessThanOrEqualTo(resolved.maxWidth ?? traitCollection.lmkTheme.layout.readableContentMaxWidth).constraint
             // Fill unless capped: just below required, so the cap and the margins win.
-            floatingFillWidthConstraint = make.width.equalTo(hostView.safeAreaLayoutGuide).offset(0).priority(999).constraint
+            floatingFillWidthConstraint = make.width.equalTo(placementGuide).offset(0).priority(999).constraint
         }
         let theme = traitCollection.lmkTheme
         applyTheme(theme)

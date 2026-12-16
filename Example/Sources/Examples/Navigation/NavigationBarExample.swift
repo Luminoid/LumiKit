@@ -13,6 +13,24 @@ import UIKit
 
 final class NavigationBarDetailViewController: DetailViewController {
     override func setupStackContent() {
+        #if compiler(>=6.4) && !targetEnvironment(macCatalyst)
+            if #available(iOS 27, *) {
+                addSectionHeader("System bar on scroll")
+                stackView.addArrangedSubview(UILabel.lmk_make(.caption, text: "Choose when the system navigation bar minimizes, then scroll this page.", color: LMKColor.textPrimary))
+                let choices: [(String, LMKNavigationBar.Minimization)] = [
+                    ("Auto", .automatic), ("Never", .never), ("Scroll down", .onScrollDown), ("Scroll up", .onScrollUp),
+                ]
+                let control = LMKSegmentedControl(items: choices.map(\.0), style: .scrollable)
+                control.selectedSegmentIndex = 0
+                control.onValueChange = { [weak self] index in
+                    guard choices.indices.contains(index) else { return }
+                    self?.navigationItem.lmk_setBarMinimization(choices[index].1)
+                }
+                stackView.addArrangedSubview(control)
+                addDivider()
+            }
+        #endif
+
         addSectionHeader("Appearance")
         stackView.addArrangedSubview(UILabel.lmk_make(
             .caption,

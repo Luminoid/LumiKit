@@ -1,15 +1,6 @@
 {
-  "originHash" : "39a0585289fd176f0674264957e3485a8908c32b9bd2b5dd7115943194a79d1b",
+  "originHash" : "db7bc46cb03d5b31fae97e9e7d887f64c39ab8caada0a3e5d19eb70d8a19bd85",
   "pins" : [
-    {
-      "identity" : "lottie-spm",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/airbnb/lottie-spm.git",
-      "state" : {
-        "revision" : "69faaefa7721fba9e434a52c16adf4329c9084db",
-        "version" : "4.6.0"
-      }
-    },
     {
       "identity" : "snapkit",
       "kind" : "remoteSourceControl",

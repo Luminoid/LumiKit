@@ -18,7 +18,7 @@ labels: bug
 **Environment**
 
 - LumiKit version (tag or commit):
-- Product(s) imported (LumiKitCore / LumiKitUI / LumiKitPhoto / LumiKitDebug / LumiKitLottie):
+- Product(s) imported (LumiKitCore / LumiKitUI / LumiKitPhoto / LumiKitDebug / LumiKitLottie compatibility module):
 - Xcode version (`xcodebuild -version`):
 - Platform and OS version (iOS / iPadOS / Mac Catalyst; simulator or device):
 - Dynamic Type size, dark mode, or Reduce Motion, if relevant:

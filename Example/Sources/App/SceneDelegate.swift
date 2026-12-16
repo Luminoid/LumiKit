@@ -24,9 +24,18 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         LMKScene.configureMacWindow(for: windowScene, minimumSize: CGSize(width: 600, height: 700), hidesTitleBar: false)
         // The theme was applied once in the AppDelegate; every scene shares it.
         let window = UIWindow(windowScene: windowScene)
-        // LMKNavigationController keeps the edge swipe back working on pages that hide the system bar.
-        let navigation = LMKNavigationController(rootViewController: ExampleViewController())
-        window.rootViewController = navigation
+        // Let UIKit collapse and restore the same columns when the window moves between displays.
+        let catalog = ExampleViewController()
+        let navigation = LMKNavigationController(rootViewController: catalog)
+        let overview = DeviceDisplayDetailViewController()
+        overview.title = "Device & Display"
+        let detail = LMKNavigationController(rootViewController: overview)
+        let split = UISplitViewController(style: .doubleColumn)
+        split.delegate = catalog
+        split.preferredDisplayMode = .oneBesideSecondary
+        split.setViewController(navigation, for: .primary)
+        split.setViewController(detail, for: .secondary)
+        window.rootViewController = split
         window.makeKeyAndVisible()
         self.window = window
         // Re-tier layouts when the window resizes (iPad multitasking, Mac window drags, iPhone Duo).
@@ -35,7 +44,7 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         }
         // Window-level launch options (`-lmk-rtl`) and the scripted sweep, which runs in the first
         // scene only (see ExampleLaunchOptions).
-        ExampleSweepRunner.start(ExampleLaunchOptions.current, window: window, navigation: navigation)
+        ExampleSweepRunner.start(ExampleLaunchOptions.current, window: window, split: split)
     }
 
     private var geometryObservation: LMKSceneGeometryObservation?

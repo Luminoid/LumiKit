@@ -37,20 +37,32 @@ import UIKit
 public enum LMKMenu {
     // MARK: - Vocabulary
 
+    /// An iOS 27 menu image preference. Earlier systems keep the supplied image and use
+    /// their usual presentation. A preference never changes the row's selection checkmark.
+    public nonisolated enum ImageVisibility: Sendable, Hashable {
+        case automatic
+        case visible
+        case hidden
+    }
+
     /// One choice in a `single`, `multiple`, or `sort` section.
     public nonisolated struct Option<ID: Hashable & Sendable>: Sendable, Hashable {
         public var id: ID
         public var title: String
         public var subtitle: String?
-        /// A leading SF Symbol.
+        /// The row's SF Symbol.
         public var systemImageName: String?
+        /// By default, request a visible direction arrow for the selected sort and let
+        /// UIKit decide for all other rows. Set `.automatic` to defer to UIKit even for arrows.
+        public var imageVisibility: ImageVisibility?
         public var isEnabled: Bool
 
-        public init(id: ID, title: String, subtitle: String? = nil, systemImageName: String? = nil, isEnabled: Bool = true) {
+        public init(id: ID, title: String, subtitle: String? = nil, systemImageName: String? = nil, imageVisibility: ImageVisibility? = nil, isEnabled: Bool = true) {
             self.id = id
             self.title = title
             self.subtitle = subtitle
             self.systemImageName = systemImageName
+            self.imageVisibility = imageVisibility
             self.isEnabled = isEnabled
         }
     }
@@ -60,6 +72,7 @@ public enum LMKMenu {
         public var title: String
         public var subtitle: String?
         public var systemImageName: String?
+        public var imageVisibility: ImageVisibility
         public var isDestructive: Bool
         public var isEnabled: Bool
         public var handler: @MainActor () -> Void
@@ -68,6 +81,7 @@ public enum LMKMenu {
             title: String,
             subtitle: String? = nil,
             systemImageName: String? = nil,
+            imageVisibility: ImageVisibility = .automatic,
             isDestructive: Bool = false,
             isEnabled: Bool = true,
             handler: @escaping @MainActor () -> Void
@@ -75,6 +89,7 @@ public enum LMKMenu {
             self.title = title
             self.subtitle = subtitle
             self.systemImageName = systemImageName
+            self.imageVisibility = imageVisibility
             self.isDestructive = isDestructive
             self.isEnabled = isEnabled
             self.handler = handler
@@ -88,6 +103,7 @@ public enum LMKMenu {
         public var title: String?
         let options: UIMenu.Options
         let systemImageName: String?
+        var imageVisibility: ImageVisibility = .automatic
         let makeElements: @MainActor () -> [UIMenuElement]
         /// Stable across rebuilds, so an open submenu can be matched to its rebuilt self.
         let identifier = UIMenu.Identifier("lumikit.menu.section." + UUID().uuidString)
@@ -96,6 +112,7 @@ public enum LMKMenu {
         @MainActor
         func makeMenu() -> UIMenu {
             UIMenu(title: title ?? "", image: systemImageName.flatMap(UIImage.init(systemName:)), identifier: identifier, options: options, children: makeElements())
+                .lmk_withImageVisibility(imageVisibility)
         }
     }
 
@@ -280,6 +297,7 @@ public extension LMKMenu.Section {
                 ) { _ in
                     MainActor.assumeIsolated { onSelect(option.id) }
                 }
+                .lmk_withImageVisibility(option.imageVisibility ?? .automatic)
             }
         }
     }
@@ -316,6 +334,7 @@ public extension LMKMenu.Section {
                         }
                     }
                 }
+                .lmk_withImageVisibility(option.imageVisibility ?? .automatic)
             }
         }
     }
@@ -358,6 +377,7 @@ public extension LMKMenu.Section {
                         }
                     }
                 }
+                .lmk_withImageVisibility(option.imageVisibility ?? (isSelected ? .visible : .automatic))
             }
         }
     }
@@ -376,13 +396,14 @@ public extension LMKMenu.Section {
                 ) { _ in
                     MainActor.assumeIsolated { item.handler() }
                 }
+                .lmk_withImageVisibility(item.imageVisibility)
             }
         }
     }
 
     /// One row that opens `sections` as a nested menu.
-    static func submenu(title: String, systemImageName: String? = nil, sections: [Self]) -> Self {
-        Self(title: title, options: [], systemImageName: systemImageName) {
+    static func submenu(title: String, systemImageName: String? = nil, imageVisibility: LMKMenu.ImageVisibility = .automatic, sections: [Self]) -> Self {
+        Self(title: title, options: [], systemImageName: systemImageName, imageVisibility: imageVisibility) {
             LMKMenu.makeElements(sections: sections)
         }
     }
@@ -390,5 +411,20 @@ public extension LMKMenu.Section {
     /// Any menu elements, for rows these builders do not cover.
     static func custom(title: String? = nil, elements: @escaping @MainActor () -> [UIMenuElement]) -> Self {
         Self(title: title, options: [.displayInline], systemImageName: nil, makeElements: elements)
+    }
+}
+
+private extension UIMenuElement {
+    func lmk_withImageVisibility(_ visibility: LMKMenu.ImageVisibility) -> Self {
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                preferredImageVisibility = switch visibility {
+                case .automatic: .automatic
+                case .visible: .visible
+                case .hidden: .hidden
+                }
+            }
+        #endif
+        return self
     }
 }

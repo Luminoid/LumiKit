@@ -439,18 +439,13 @@ public final class LMKFloatingButton: UIControl, LMKThemeApplying {
     /// Puts the button at its resting place inside the superview's safe area; a no-op mid-drag.
     fileprivate func place(animated: Bool) {
         guard let superview, !isDragging else { return }
-        let safeArea = superview.safeAreaInsets
-        let bounds = superview.bounds
+        let area = placementArea(in: superview)
         let half = buttonSize / 2
-        let leadingX = safeArea.left + edgeMargin + half
-        let trailingX = bounds.width - safeArea.right - edgeMargin - half
         let isLeading = restingCorner == .topLeading || restingCorner == .bottomLeading
         let isRightToLeft = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        let x = isLeading != isRightToLeft ? leadingX : trailingX
-        let minY = safeArea.top + edgeMargin + half
-        let maxY = bounds.height - safeArea.bottom - edgeMargin - half
-        let y = minY + (maxY - minY) * restingFraction
-        let target = CGPoint(x: x, y: clampY(y, in: bounds, safeArea: safeArea))
+        let x = isLeading != isRightToLeft ? area.minX + half : area.maxX - half
+        let y = area.minY + half + (area.height - buttonSize) * restingFraction
+        let target = superview.lmk_reservedRegions.nearestCenter(to: CGPoint(x: x, y: y), side: buttonSize, in: area)
         guard target != center else { return }
         if animated, LMKAnimation.shouldAnimate {
             UIView.animate(
@@ -500,11 +495,8 @@ public final class LMKFloatingButton: UIControl, LMKThemeApplying {
             applyTheme(traitCollection.lmkTheme)
         case .changed:
             let translation = gesture.translation(in: superview)
-            let safeArea = superview.safeAreaInsets
-            center = CGPoint(
-                x: clampX(panStartCenter.x + translation.x, in: superview.bounds, safeArea: safeArea),
-                y: clampY(panStartCenter.y + translation.y, in: superview.bounds, safeArea: safeArea)
-            )
+            let proposed = CGPoint(x: panStartCenter.x + translation.x, y: panStartCenter.y + translation.y)
+            center = superview.lmk_reservedRegions.nearestCenter(to: proposed, side: buttonSize, in: placementArea(in: superview, dragging: true))
         case .ended, .cancelled:
             isDragging = false
             snapToNearestEdge()
@@ -516,13 +508,10 @@ public final class LMKFloatingButton: UIControl, LMKThemeApplying {
 
     private func snapToNearestEdge() {
         guard let superview else { return }
-        let safeArea = superview.safeAreaInsets
-        let bounds = superview.bounds
-        let half = buttonSize / 2
-        let minY = safeArea.top + edgeMargin + half
-        let maxY = bounds.height - safeArea.bottom - edgeMargin - half
-        restingFraction = maxY > minY ? min(max((center.y - minY) / (maxY - minY), 0), 1) : 0.5
-        let isLeadingSide = (center.x < bounds.midX) != (effectiveUserInterfaceLayoutDirection == .rightToLeft)
+        let area = placementArea(in: superview)
+        let travel = area.height - buttonSize
+        restingFraction = travel > 0 ? min(max((center.y - area.minY - buttonSize / 2) / travel, 0), 1) : 0.5
+        let isLeadingSide = (center.x < area.midX) != (effectiveUserInterfaceLayoutDirection == .rightToLeft)
         let isTop = restingFraction < 0.5
         restingCorner = switch (isTop, isLeadingSide) {
         case (true, true): .topLeading
@@ -534,17 +523,12 @@ public final class LMKFloatingButton: UIControl, LMKThemeApplying {
         place(animated: true)
     }
 
-    /// Keeps the center inside the horizontal safe area (landscape cutouts, iPhone Duo camera region).
-    private func clampX(_ x: CGFloat, in bounds: CGRect, safeArea: UIEdgeInsets) -> CGFloat {
-        let half = buttonSize / 2
-        return min(max(x, safeArea.left + half), bounds.width - safeArea.right - half)
-    }
-
-    private func clampY(_ y: CGFloat, in bounds: CGRect, safeArea: UIEdgeInsets) -> CGFloat {
-        let half = buttonSize / 2
-        let minY = safeArea.top + edgeMargin + half
-        let maxY = bounds.height - safeArea.bottom - edgeMargin - half
-        return min(max(y, minY), max(minY, maxY))
+    /// Preserve the tap target before the decorative margin in a narrow or short pane.
+    private func placementArea(in host: UIView, dragging: Bool = false) -> CGRect {
+        let safe = host.bounds.inset(by: host.safeAreaInsets)
+        let horizontal = dragging ? 0 : min(edgeMargin, max(0, (safe.width - buttonSize) / 2))
+        let vertical = min(edgeMargin, max(0, (safe.height - buttonSize) / 2))
+        return safe.insetBy(dx: horizontal, dy: vertical)
     }
 
     // MARK: - Accessibility
@@ -579,6 +563,11 @@ private final class LMKFloatingButtonPlacementSentinelView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func safeAreaInsetsDidChange() {
+        super.safeAreaInsetsDidChange()
+        button?.place(animated: false)
     }
 
     override func layoutSubviews() {

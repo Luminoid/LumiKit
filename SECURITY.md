@@ -11,7 +11,7 @@
 
 Please do not open a public issue for a vulnerability. When the repository's Security tab offers "Report a vulnerability", use that private form. Until it does, open a public issue titled "Security contact request" that names the affected product and nothing more, and the maintainer will reply with a private channel for the details.
 
-Include the affected product (`LumiKitCore`, `LumiKitUI`, `LumiKitPhoto`, `LumiKitDebug`, `LumiKitLottie`), the version, and steps to reproduce.
+Include the affected product (`LumiKitCore`, `LumiKitUI`, `LumiKitPhoto`, `LumiKitDebug` or the `LumiKitLottie` compatibility product), the version, and steps to reproduce.
 
 You will get an acknowledgement within 7 days and a fix or a mitigation plan within 90 days of the report. Please keep the report private until a fix has shipped; the advisory credits the reporter unless asked otherwise.
 

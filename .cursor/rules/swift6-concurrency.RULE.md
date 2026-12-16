@@ -7,10 +7,10 @@ alwaysApply: true
 
 ## Target-Level Default Isolation
 
-LumiKitUI, LumiKitPhoto, and LumiKitLottie set `defaultIsolation: MainActor` in `Package.swift`:
+LumiKitUI and LumiKitPhoto set `defaultIsolation: MainActor` in `Package.swift`:
 
 - **All types** in these targets are implicitly `@MainActor`; **do NOT** add `@MainActor` to views, view controllers, or components
-- **LumiKitCore** and **LumiKitDebug** have no default isolation; their types are `nonisolated` by default
+- **LumiKitCore**, **LumiKitDebug** and **LumiKitLottie** have no default isolation. An alias keeps the isolation of its underlying type.
 - **Swift 6.4 (Xcode 27)**: the members of an `extension` follow the module's default actor even when the extended type is nonisolated, so an extension meant to run anywhere (`UIImage`, `LMKTheme` style slots, protocol defaults) is a `nonisolated extension` and gets a case in `LMKNonisolatedSurfaceTests`; a subclass of a package controller declares `isolated deinit`
 
 ## Opting Out of MainActor

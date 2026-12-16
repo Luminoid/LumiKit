@@ -61,8 +61,8 @@ What each component is for, grouped the way the Example app groups them.
 |---|---|
 | ``LMKNavigationBar`` | A custom bar that draws the running OS's chrome (``LMKNavigationBar/Appearance``: Liquid Glass capsules on iOS 26, tinted items over a hairline before), with large and inline titles, a subtitle, identified items (``LMKNavigationBarItem``) with roles, menus, and badges, accessories, a scroll-edge effect, and a background content view; `lmk_setItems` bridges items to the system bar |
 | ``LMKNavigationController`` | Keeps the edge-swipe pop gesture when the system bar is hidden and holds it while a transition is in flight; on iOS 26 the content-area pop gesture follows the same rule (`canBeginPopGesture`, re-applied by `updateContentPopGesture()`). ``LMKPopGestureConfiguring`` lets a screen opt out |
-| ``LMKTabBarController`` | Tabs from ``LMKTab`` values with lazy roots, a search tab, badges, reordering, key commands, the iPad sidebar, and the iOS 26 minimize behavior and bottom accessory; ``LMKTabBarAppearance`` for a plain `UITabBar` |
-| ``LMKMenu`` | Option menus as native `UIMenu`s from sections: single choices, toggles, sorts, commands, and submenus, rebuilt from the host's state on every open and after each row that keeps the menu open |
+| ``LMKTabBarController`` | Tabs from ``LMKTab`` values with lazy roots, a search tab, badges, reordering, key commands, an adaptive sidebar, prominent tabs, scroll minimization and a bottom accessory; ``LMKTabBarAppearance`` for a plain `UITabBar` |
+| ``LMKMenu`` | Option menus as native `UIMenu`s from sections: single choices, toggles, sorts, commands, and submenus with image preferences, rebuilt from the host's state on every open and after each row that keeps the menu open |
 | ``LMKSortMenu`` | The sort menu on ``LMKMenu``: sort field, a live direction arrow, a layout section, and further sections |
 | ``LMKScrollStackViewController`` | A scrollable vertical stack with width modes, keyboard avoidance, and a hosted navigation bar |
 | ``LMKSegmentedPageViewController`` | Segmented tabs paging between child controllers with an interactive pan |

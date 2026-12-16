@@ -7,8 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Breaking changes
+
+- The refresh control no longer accepts custom Lottie animations. Remove `animation:` arguments, `animation`, `animationView`, `bundledAnimation`, `Timeline` and the `timeline`, `tintKeypath` and `appliesTint` style options. Use `tintColor` to color the native ring.
+
+### Added
+
+- `LumiKitUI` includes `LMKRefreshControl` and `LMKTheme.refreshControl`. The ring fills as you pull and spins while refreshing. Reduce Motion uses the system indicator.
+- iOS 27 navigation bar minimization, sidebar placement, prominent tabs and menu image preferences, all callable on earlier systems.
+- `UIView.lmk_reservedRegions` and `LMKScene.ReservedRegions.largestPane(in:)` for layout around active folds and occlusions on iOS 27.1 and later. Window geometry observations include reserved regions and both size classes.
+- `LMKSpacingTheme.cardPadding(for:)` and `cellPaddingVertical(for:)` resolve spacing in a specific window.
+
+### Changed
+
+- LumiKit no longer downloads or links Lottie. The `LumiKitLottie` product keeps `LMKLottieRefreshControl` and `LMKTheme.lottieRefreshControl` as compatibility aliases.
+- The sidebar option now follows regular width and height on every device, including iPhone Duo. The Example catalog uses a split view on wide displays.
+- The selected sort option requests a visible direction arrow on iOS 27.
+
 ### Fixed
 
+- Overlays and photo controls follow asymmetric safe areas as side controls move. The crop editor keeps the same selection when the available area changes.
 - `LMKChipView` pins its content just below required priority, so a chip hosted by frame in `LMKChipFlowView` no longer logs an unsatisfiable-constraints block per edge on its first layout at a zero frame.
 - A long navigation bar title no longer squeezes a text item such as Edit onto two lines; the title truncates instead.
 - Reassigning `LMKMonthCalendarView.style` with an unchanged look no longer rebuilds the month header each time.

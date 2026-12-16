@@ -148,6 +148,11 @@ public final class LMKToastView: UIView, LMKThemeApplying {
     private var animator: UIViewPropertyAnimator?
     private var iconSizeConstraint: Constraint?
     private var contentInsetsConstraint: Constraint?
+    private let placementGuide = LMKOverlayLayoutGuide()
+    private var fillWidthConstraint: Constraint?
+    private var maximumWidthConstraint: Constraint?
+    private var marginConstraints: [Constraint] = []
+    private var horizontalMargin: CGFloat?
     private var slideOffset: CGFloat = 0
 
     // MARK: - Initialization
@@ -250,10 +255,29 @@ public final class LMKToastView: UIView, LMKThemeApplying {
 
     private var rowStack: UIStackView?
 
+    override public func willMove(toSuperview newSuperview: UIView?) {
+        super.willMove(toSuperview: newSuperview)
+        if newSuperview !== superview { placementGuide.remove() }
+    }
+
     override public func layoutSubviews() {
         super.layoutSubviews()
         lmk_layoutSurfaceIfNeeded()
         layoutCountdownRing()
+        if let host = placementGuide.owningView {
+            placementGuide.update(for: host.lmk_reservedRegions, from: center.y - bounds.height / 2, to: center.y + bounds.height / 2)
+            let theme = traitCollection.lmkTheme
+            let margin = style.horizontalMargin ?? configuration.style.horizontalMargin ?? theme.toast.horizontalMargin ?? theme.spacing.cardPadding(for: host)
+            updateMargin(margin)
+        }
+    }
+
+    private func updateMargin(_ margin: CGFloat) {
+        guard margin != horizontalMargin else { return }
+        horizontalMargin = margin
+        marginConstraints.forEach { $0.update(inset: margin) }
+        fillWidthConstraint?.update(offset: -2 * margin)
+        superview?.setNeedsLayout()
     }
 
     // MARK: - Theme
@@ -293,6 +317,10 @@ public final class LMKToastView: UIView, LMKThemeApplying {
         countdownRing.lineWidth = resolved.countdownRingWidth ?? Self.defaultRingWidth
         slideOffset = configuration.position == .top ? -Self.slideDistance : Self.slideDistance
         layoutCountdownRing()
+        if let host = placementGuide.owningView {
+            updateMargin(resolved.horizontalMargin ?? theme.spacing.cardPadding(for: host))
+            maximumWidthConstraint?.update(offset: resolved.maxWidth ?? theme.layout.readableContentMaxWidth)
+        }
         didApplyStyle?(self)
     }
 
@@ -345,21 +373,22 @@ public final class LMKToastView: UIView, LMKThemeApplying {
         isDismissing = false
         hasBeenInWindow = false
         settleAnimator()
+        hostView.addSubview(self)
+        placementGuide.install(in: hostView)
         let theme = traitCollection.lmkTheme
         let resolved = theme.toast.merging(configuration.style).merging(style)
-        hostView.addSubview(self)
-        // `cardPadding` is tiered by the window's canvas, not by the theme; it has no per-theme twin and is re-read on every present.
-        // swiftlint:disable:next no_global_token_proxies_in_components
-        let margin = resolved.horizontalMargin ?? LMKSpacing.cardPadding
+        let margin = resolved.horizontalMargin ?? theme.spacing.cardPadding(for: hostView)
+        horizontalMargin = margin
         let offset = resolved.verticalOffset ?? theme.spacing.medium
         snp.remakeConstraints { make in
-            make.centerX.equalToSuperview()
-            make.leading.greaterThanOrEqualToSuperview().inset(margin)
-            make.trailing.lessThanOrEqualToSuperview().inset(margin)
-            make.width.lessThanOrEqualTo(resolved.maxWidth ?? theme.layout.readableContentMaxWidth)
-            // Just below required: with an action button (required hugging) in the row, UIKit's
-            // stack text-width disambiguation (950) would otherwise win and collapse the toast.
-            make.width.equalToSuperview().inset(margin).priority(999)
+            make.centerX.equalTo(placementGuide)
+            marginConstraints = [
+                make.leading.greaterThanOrEqualTo(placementGuide).inset(margin).constraint,
+                make.trailing.lessThanOrEqualTo(placementGuide).inset(margin).constraint,
+            ]
+            maximumWidthConstraint = make.width.lessThanOrEqualTo(resolved.maxWidth ?? theme.layout.readableContentMaxWidth).constraint
+            // Beat the stack's text-width disambiguation (950) when an action button hugs its title.
+            fillWidthConstraint = make.width.equalTo(placementGuide).offset(-2 * margin).priority(999).constraint
             switch configuration.position {
             case .top: make.top.equalTo(hostView.safeAreaLayoutGuide.snp.top).offset(offset)
             case .bottom: make.bottom.equalTo(hostView.safeAreaLayoutGuide.snp.bottom).inset(offset)

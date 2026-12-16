@@ -42,19 +42,25 @@ enum ExampleSweepRunner {
 
     /// Applies the window-level options to a connected scene and starts the scripted flow, if any,
     /// for the first scene only.
-    static func start(_ options: ExampleLaunchOptions, window: UIWindow, navigation: UINavigationController) {
+    static func start(_ options: ExampleLaunchOptions, window: UIWindow, split: UISplitViewController) {
         if options.rightToLeft {
             // The window carries the iOS 26 alignment trait so natural text alignment follows.
             window.lmk_forceLayoutDirection(.rightToLeft)
         }
         guard options.isScripted, runTask == nil else { return }
         runTask = Task {
+            // UIKit decides which column is visible during the first layout, after scene connection.
+            try? await Task.sleep(for: .milliseconds(400))
+            let column: UISplitViewController.Column = split.isCollapsed ? .primary : .secondary
+            guard let navigation = split.viewController(for: column) as? UINavigationController, navigation.viewIfLoaded?.window === window else {
+                print("AUDIT-ERROR|The catalog navigation stack is offscreen")
+                exit(2)
+            }
             await run(options, window: window, navigation: navigation)
         }
     }
 
     private static func run(_ options: ExampleLaunchOptions, window: UIWindow, navigation: UINavigationController) async {
-        try? await Task.sleep(for: .milliseconds(400))
         if options.auditAll {
             var errors = 0
             for page in ExampleCatalog.pages {

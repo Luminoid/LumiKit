@@ -81,7 +81,7 @@ let exampleSections: [ExampleSection] = [
         ),
         ExampleItem(
             title: "Device & Display",
-            subtitle: "LMKDevice tiers, size classes, safe areas, live on resize",
+            subtitle: "iPhone Duo, size classes, safe areas and active folds",
             iconName: "iphone.gen3",
             makeViewController: { DeviceDisplayDetailViewController() }
         ),
@@ -184,7 +184,7 @@ let exampleSections: [ExampleSection] = [
     ExampleSection(title: "Navigation", summary: "Bars, tabs, pages, and menus.", items: [
         ExampleItem(
             title: "Navigation Bar",
-            subtitle: "Glass on iOS 26, classic before; titles, items, badges",
+            subtitle: "Glass, scroll minimization, titles, items and badges",
             iconName: "menubar.rectangle",
             makeViewController: { NavigationBarDetailViewController() }
         ),
@@ -196,7 +196,7 @@ let exampleSections: [ExampleSection] = [
         ),
         ExampleItem(
             title: "Tab Bar",
-            subtitle: "LMKTabBarController: lazy roots, badges, sidebar, iOS 26 accessory",
+            subtitle: "Adaptive sidebar, prominent tabs, badges and accessories",
             iconName: "square.grid.3x1.below.line.grid.1x2",
             makeViewController: { TabBarDetailViewController() }
         ),
@@ -215,7 +215,7 @@ let exampleSections: [ExampleSection] = [
         ),
         ExampleItem(
             title: "Menus",
-            subtitle: "LMKMenu: choices, toggles, commands, submenus; LMKSortMenu",
+            subtitle: "LMKMenu and LMKSortMenu, image visibility and sorting",
             iconName: "filemenu.and.selection",
             makeViewController: { MenusDetailViewController() }
         ),
@@ -239,7 +239,7 @@ let exampleSections: [ExampleSection] = [
         ExampleItem(title: "Loading State", subtitle: "Inline, overlay, and skeleton loading", iconName: "progress.indicator", makeViewController: { LoadingStateDetailViewController() }),
         ExampleItem(
             title: "Pull to Refresh",
-            subtitle: "LMKLottieRefreshControl with the bundled ring",
+            subtitle: "LMKRefreshControl with a native progress ring",
             iconName: "arrow.clockwise.circle",
             makeViewController: { RefreshControlDetailViewController() }
         ),

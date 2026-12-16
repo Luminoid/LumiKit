@@ -5,7 +5,7 @@
 //  A `UITabBarController` built from `LMKTab`s on the iOS 18 `UITab` model:
 //  lazy roots, identifier-based selection through `selectedTab`
 //  (never the tab bar's own items), reordering, badges, ⌘1…N key commands,
-//  themed appearance, and the iOS 26 minimize behavior and bottom accessory.
+//  themed appearance, adaptive sidebar placement, and prominent tabs.
 //
 
 import UIKit
@@ -122,7 +122,7 @@ open class LMKTabBarController: UITabBarController, LMKThemeApplying {
             loadRoot(for: selected)
             lastReportedIdentifier = selected
         }
-        registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (controller: Self, _: UITraitCollection) in
+        registerForTraitChanges([UITraitHorizontalSizeClass.self, UITraitVerticalSizeClass.self]) { (controller: Self, _: UITraitCollection) in
             controller.updateMode()
         }
         lmk_startApplyingTheme()
@@ -131,17 +131,24 @@ open class LMKTabBarController: UITabBarController, LMKThemeApplying {
     // MARK: - Theme
 
     open func applyTheme(_ theme: LMKTheme) {
+        let previous = resolvedStyle
         resolvedStyle = theme.tabBar.merging(style)
         LMKTabBarAppearance.apply(resolvedStyle, to: tabBar, theme: theme)
-        if #available(iOS 26, *), let minimizes = resolvedStyle.minimizesOnScroll {
-            tabBarMinimizeBehavior = minimizes ? .onScrollDown : .never
-        }
-        if #available(iOS 26, *), let activates = resolvedStyle.automaticallyActivatesSearch {
-            for case let search as UISearchTab in tabs {
-                search.automaticallyActivatesSearch = activates
+        if #available(iOS 26, *) {
+            if resolvedStyle.minimizesOnScroll != nil || previous.minimizesOnScroll != nil {
+                tabBarMinimizeBehavior = resolvedStyle.minimizesOnScroll.map { $0 ? .onScrollDown : .never } ?? .automatic
+            }
+            if resolvedStyle.automaticallyActivatesSearch != nil || previous.automaticallyActivatesSearch != nil {
+                // A filtered-out search tab must carry the current style when restored.
+                for case let search as UISearchTab in uiTabs.values {
+                    search.automaticallyActivatesSearch = resolvedStyle.automaticallyActivatesSearch ?? false
+                }
             }
         }
         updateMode()
+        if resolvedStyle.prominentTabIdentifier != nil || previous.prominentTabIdentifier != nil {
+            updateProminentTab()
+        }
         applyContentTheme(theme)
         didApplyStyle?(self)
     }
@@ -151,9 +158,29 @@ open class LMKTabBarController: UITabBarController, LMKThemeApplying {
     open func applyContentTheme(_ theme: LMKTheme) {}
 
     private func updateMode() {
-        let wantsSidebar = resolvedStyle.prefersSidebarOnIPad ?? false
-        let regular = traitCollection.horizontalSizeClass == .regular && (traitCollection.userInterfaceIdiom == .pad || traitCollection.userInterfaceIdiom == .mac)
-        mode = wantsSidebar && regular ? .tabSidebar : .tabBar
+        let regular = traitCollection.horizontalSizeClass == .regular && traitCollection.verticalSizeClass == .regular
+        let placement = regular ? resolvedStyle.sidebarPlacement : nil
+        let nextMode: Mode = (placement ?? .tabBar) == .tabBar ? .tabBar : .tabSidebar
+        if mode != nextMode { mode = nextMode }
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                sidebar.preferredPlacement = switch placement {
+                case .sidebar: .sidebar
+                case .tabBar: .tabBar
+                case .automatic, nil: .automatic
+                }
+            }
+        #endif
+    }
+
+    private func updateProminentTab() {
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                // The public identifier of a search tab differs from UIKit's identifier.
+                let identifier = resolvedStyle.prominentTabIdentifier
+                prominentTabIdentifier = tabs.first { definitionIdentifier(of: $0) == identifier }?.identifier
+            }
+        #endif
     }
 
     // MARK: - Tabs
@@ -252,6 +279,7 @@ open class LMKTabBarController: UITabBarController, LMKThemeApplying {
         guard !ordered.isEmpty else { return }
         tabs = ordered
         tabDefinitions = identifiers.compactMap { definitions[$0] }
+        if resolvedStyle.prominentTabIdentifier != nil { updateProminentTab() }
         if let selected, ordered.contains(where: { definitionIdentifier(of: $0) == selected }) {
             selectTab(identifier: selected)
         } else if let replacement = selectedIdentifier {

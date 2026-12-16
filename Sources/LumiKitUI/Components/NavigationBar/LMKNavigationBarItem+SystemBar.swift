@@ -62,7 +62,32 @@ public extension LMKNavigationBarItem {
     }
 }
 
+public extension LMKNavigationBar {
+    /// How the system navigation bar responds to scrolling on iOS 27.
+    nonisolated enum Minimization: Sendable, Hashable, CaseIterable {
+        case automatic
+        case never
+        case onScrollDown
+        case onScrollUp
+    }
+}
+
 public extension UINavigationItem {
+    /// Sets the system navigation bar's scroll behavior, preserving the item's safe-area
+    /// and restoration preferences. Earlier systems and SDKs keep their default behavior.
+    func lmk_setBarMinimization(_ behavior: LMKNavigationBar.Minimization) {
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                navigationBarMinimization.minimizationBehavior = switch behavior {
+                case .automatic: .automatic
+                case .never: .never
+                case .onScrollDown: .onScrollDown
+                case .onScrollUp: .onScrollUp
+                }
+            }
+        #endif
+    }
+
     /// Installs `LMKNavigationBarItem`s on the system navigation bar through `makeBarButtonItem(tintColor:)`.
     ///
     /// Both arrays are in leading-to-trailing order (the reverse of UIKit's trailing-first

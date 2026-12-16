@@ -26,7 +26,10 @@ final class MenusDetailViewController: DetailViewController {
 
     private lazy var sortMenu = LMKSortMenu.makeMenu(
         sortOptions: [.init(id: Sort.name, title: "Name"), .init(id: .date, title: "Date added"), .init(id: .kind, title: "Kind")],
-        layoutOptions: [.init(id: Layout.list, title: "List", systemImageName: "list.bullet"), .init(id: .grid, title: "Grid", systemImageName: "square.grid.2x2")],
+        layoutOptions: [
+            .init(id: Layout.list, title: "List", systemImageName: "list.bullet", imageVisibility: .visible),
+            .init(id: .grid, title: "Grid", systemImageName: "square.grid.2x2", imageVisibility: .visible),
+        ],
         state: { [weak self] in .init(selectedSort: self?.sort, direction: self?.direction ?? .ascending, selectedLayout: self?.layout) },
         onSelectSort: { [weak self] sort, direction in
             self?.sort = sort
@@ -49,7 +52,7 @@ final class MenusDetailViewController: DetailViewController {
                 self?.updateReadouts()
             }
         ),
-        .submenu(title: "Group By", systemImageName: "square.stack", sections: [
+        .submenu(title: "Group By", systemImageName: "square.stack", imageVisibility: .visible, sections: [
             .single(
                 options: Grouping.allCases.map { .init(id: $0, title: $0.rawValue) },
                 selected: { [weak self] in self?.grouping },
@@ -60,7 +63,7 @@ final class MenusDetailViewController: DetailViewController {
             ),
         ]),
         .actions([
-            .init(title: "Select Items", systemImageName: "checkmark.circle") { [weak self] in self?.toast("Select Items") },
+            .init(title: "Select Items", systemImageName: "checkmark.circle", imageVisibility: .hidden) { [weak self] in self?.toast("Select Items") },
             .init(title: "Export", subtitle: "Nothing to export yet", systemImageName: "square.and.arrow.up", isEnabled: false) {},
             .init(title: "Delete All", systemImageName: "trash", isDestructive: true) { [weak self] in self?.toast("Delete All") },
         ]),
@@ -78,8 +81,9 @@ final class MenusDetailViewController: DetailViewController {
         addSectionHeader("LMKMenu")
         stackView.addArrangedSubview(UILabel.lmk_make(
             .caption,
-            text: "Native UIMenus from sections: single choices, toggles that flip in place while the menu stays open, sorts with a direction, commands, and submenus. "
-                + "Every section reads the screen's state when the menu opens and after each toggle. Anchors natively on iPad and Mac. Try the bar buttons above or the buttons below."
+            text: "Open Options and toggle a filter. The checkmarks update while the menu stays open. "
+                + "On iOS 27, the menu keeps the Group By symbol and hides the Select Items icon to avoid a second checkmark.",
+            color: LMKColor.textPrimary
         ))
         stackView.addArrangedSubview(optionsReadout)
         let filterButton = LMKMenu.makeButton(menu: optionsMenu, systemImageName: "line.3.horizontal.decrease", accessibilityLabel: "Options")
@@ -93,8 +97,9 @@ final class MenusDetailViewController: DetailViewController {
         addSectionHeader("LMKSortMenu")
         stackView.addArrangedSubview(UILabel.lmk_make(
             .caption,
-            text: "The sort menu is LMKMenu with a sort section and an optional layout section: "
-                + "the selected row carries a live direction arrow and stays open when tapped again, other rows select ascending and close."
+            text: "Tap the current sort to reverse the arrow without closing the menu. Choose another sort to start in ascending order. "
+                + "On iOS 27, the menu asks UIKit to keep the sort arrow and the List and Grid symbols visible.",
+            color: LMKColor.textPrimary
         ))
         stackView.addArrangedSubview(sortReadout)
         let sortButton = LMKSortMenu.makeButton(menu: sortMenu, style: .tinted())

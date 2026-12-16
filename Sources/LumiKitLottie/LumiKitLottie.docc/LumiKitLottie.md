@@ -1,22 +1,32 @@
 # ``LumiKitLottie``
 
-A pull-to-refresh control driven by a Lottie animation, with the package's own ring animation bundled and tinted from the theme.
+Compatibility names for the native pull-to-refresh control in `LumiKitUI`.
 
 ## Overview
 
-`LumiKitLottie` is the only product that depends on Lottie, so apps that do not need it never link it. The control tracks the scroll view itself, honors Reduce Motion, and follows `theme.lottieRefreshControl` for its pull threshold, timeline, minimum spin, size, and tint.
+Existing apps can keep `import LumiKitLottie` when using the standard ring. ``LMKLottieRefreshControl`` is an alias for `LMKRefreshControl`, and `theme.lottieRefreshControl` reads and writes `theme.refreshControl`. The compatibility product depends only on `LumiKitUI`. It does not download or link the Lottie library.
+
+## Migrate to LumiKitUI
+
+1. Link `LumiKitUI` and replace `import LumiKitLottie` with `import LumiKitUI`.
+2. Rename `LMKLottieRefreshControl` to `LMKRefreshControl` and `theme.lottieRefreshControl` to `theme.refreshControl`.
+3. Remove the `LumiKitLottie` product from your target once no imports remain.
 
 ```swift
-import LumiKitLottie
+import LumiKitUI
 
-let refresh = LMKLottieRefreshControl.install(on: tableView) { [weak self] in
+let refresh = LMKRefreshControl.install(on: tableView) { [weak self] in
     self?.reload()
 }
-// nil under the Mac idiom (UIRefreshControl is unsupported there); offer the key command instead:
-addKeyCommand(LMKLottieRefreshControl.makeRefreshKeyCommand(action: #selector(reload)))
 ```
 
-Pass `animation: LottieAnimation.named("spinner")` to use your own animation: it plays its own timeline, holding through the pull and looping from a `PHASE2_SPIN_LOOP` marker (or looping whole without one), unless `Style.timeline` says otherwise. Set `Style.appliesTint = false` to keep its colors. A refresh arms only while a finger is down and past the threshold, so a bounce or a programmatic offset never starts one; the ring re-tints on appearance and contrast changes and follows Reduce Motion at runtime.
+Call `endRefreshing()` when loading finishes. The `onRefresh` callback, manual scroll tracking, and Command-R helper work as before.
+
+## Migrate custom animations
+
+The native ring cannot play animation assets. Remove the `animation:` argument from initializers and `install` calls. The `animation`, `animationView` and `bundledAnimation` properties and the `Timeline` type are gone, including through the compatibility alias.
+
+Use `Style.tintColor` for the ring color. Remove `timeline`, `tintKeypath` and `appliesTint` from style declarations. The style still supports `pullThreshold`, `minimumSpinDuration`, `size` and `haptics`. Apps that need a custom animated asset must provide their own refresh control.
 
 ## Topics
 

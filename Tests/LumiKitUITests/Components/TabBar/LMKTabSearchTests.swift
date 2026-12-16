@@ -10,6 +10,42 @@ import UIKit
 @MainActor
 struct LMKTabSearchTests {
     @Test
+    func `Prominence tracks the visible search tab by its definition identifier`() throws {
+        let controller = LMKTabBarController(tabs: [
+            LMKTab(identifier: "home", title: "Home", systemImage: "house") { UIViewController() },
+            LMKTab.search(identifier: "find") { UIViewController() },
+        ], style: .init(automaticallyActivatesSearch: true, prominentTabIdentifier: "find"))
+        controller.loadViewIfNeeded()
+        let search = try #require(controller.tabs.last as? UISearchTab)
+        #expect(controller.resolvedStyle.prominentTabIdentifier == "find")
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                #expect(controller.prominentTabIdentifier == search.identifier)
+            }
+        #endif
+
+        controller.reorderTabs(identifiers: ["home"])
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                #expect(controller.prominentTabIdentifier == nil)
+            }
+        #endif
+        controller.style.automaticallyActivatesSearch = nil
+        controller.reorderTabs(identifiers: ["home", "find"])
+        #expect(controller.tabs.last === search)
+        if #available(iOS 26, *) {
+            #expect(!search.automaticallyActivatesSearch)
+        }
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                #expect(controller.prominentTabIdentifier == search.identifier)
+                controller.style.prominentTabIdentifier = "unknown"
+                #expect(controller.prominentTabIdentifier == nil)
+            }
+        #endif
+    }
+
+    @Test
     func `A search tab is backed by UISearchTab with the system glyph unless overridden`() throws {
         let tabs = [
             LMKTab(identifier: "home", title: "Home", systemImage: "house") { UIViewController() },

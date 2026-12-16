@@ -84,8 +84,8 @@ private final class SwipeDemoViewController: UIViewController {
         column.alignment = .fill
         view.addSubview(column)
         column.snp.makeConstraints { make in
-            make.leading.trailing.equalToSuperview().inset(LMKSpacing.large)
-            make.centerY.equalToSuperview()
+            make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(LMKSpacing.large)
+            make.centerY.equalTo(view.safeAreaLayoutGuide)
         }
     }
 

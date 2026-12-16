@@ -107,6 +107,30 @@ struct LMKPhotoBrowserViewControllerTests {
     }
 
     @Test
+    func `Browser controls follow the safe area as side bars move while photos stay full bleed`() {
+        let (browser, dataSource) = makeBrowser(photoCount: 5, initialIndex: 2)
+        defer { withExtendedLifetime(dataSource) {} }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 720, height: 600))
+        window.rootViewController = browser
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        for left: CGFloat in [100, 0] {
+            browser.additionalSafeAreaInsets = UIEdgeInsets(top: 40, left: left, bottom: 20, right: 100 - left)
+            browser.view.setNeedsLayout()
+            browser.view.layoutIfNeeded()
+            let safe = browser.view.safeAreaLayoutGuide.layoutFrame
+            #expect(safe.width == 620)
+            let pixel = LMKLayout.hairline(for: browser.view)
+            for control in [browser.pageIndicator, browser.counterLabel, browser.datePillView, browser.emptyStateView] {
+                #expect(abs(control.frame.midX - safe.midX) <= pixel)
+            }
+            #expect(browser.collectionView.bounds.width >= browser.view.bounds.width)
+            #expect(browser.currentPhotoIndex == 2)
+        }
+    }
+
+    @Test
     func `A new page width re-aligns the offset to the current page`() {
         let (browser, dataSource) = makeBrowser(photoCount: 5, initialIndex: 0)
         defer { withExtendedLifetime(dataSource) {} }
@@ -130,6 +154,13 @@ struct LMKPhotoBrowserViewControllerTests {
         // own bounds change), so page 3 is on screen and nothing else.
         #expect(browser.collectionView.layoutAttributesForItem(at: IndexPath(item: 2, section: 0))?.frame == CGRect(x: 2 * rotatedWidth, y: 0, width: rotatedWidth, height: 402))
         #expect(browser.collectionView.indexPathsForVisibleItems == [IndexPath(item: 2, section: 0)])
+
+        // A multitasking window may change only in height.
+        window.frame.size.height = 360
+        browser.view.frame = window.bounds
+        browser.view.layoutIfNeeded()
+        #expect(browser.collectionView.layoutAttributesForItem(at: IndexPath(item: 2, section: 0))?.frame.height == 360)
+        #expect(browser.currentPhotoIndex == 2)
     }
 
     @Test

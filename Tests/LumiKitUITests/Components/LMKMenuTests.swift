@@ -26,6 +26,60 @@ struct LMKMenuTests {
     }
 
     @Test
+    func `Image preferences preserve symbols and checkmarks when a submenu rebuilds`() throws {
+        let choices: [LMKMenu.Option<Layout>] = [
+            .init(id: .list, title: "List", systemImageName: "list.bullet", imageVisibility: .visible),
+            .init(id: .grid, title: "Grid", systemImageName: "square.grid.2x2", imageVisibility: .hidden),
+        ]
+        let section = LMKMenu.Section.submenu(title: "Layout", systemImageName: "square.stack", imageVisibility: .visible, sections: [
+            .single(options: choices, selected: { .list }, onSelect: { _ in }),
+            .multiple(options: choices, selected: { [.grid] }, onToggle: { _, _ in }),
+            .actions([
+                .init(title: "Export", systemImageName: "square.and.arrow.up", imageVisibility: .hidden) {},
+                .init(title: "Select", systemImageName: "checkmark.circle") {},
+            ]),
+        ])
+        let root = LMKMenu.Root(title: "", sections: [section])
+        let submenu = section.makeMenu()
+        let refreshed = try #require(root.refreshed(submenu))
+        for menu in [submenu, refreshed] {
+            let groups = try #require(menu.children as? [UIMenu])
+            let rows = try #require(groups.flatMap(\.children) as? [UIAction])
+            #expect(rows.map(\.state) == [.on, .off, .off, .on, .off, .off])
+            #expect(rows[1].image == UIImage(systemName: "square.grid.2x2"))
+            #expect(rows[4].image == UIImage(systemName: "square.and.arrow.up"))
+            #if compiler(>=6.4)
+                if #available(iOS 27, *) {
+                    #expect(menu.preferredImageVisibility == .visible)
+                    #expect(rows.map(\.preferredImageVisibility) == [.visible, .hidden, .visible, .hidden, .hidden, .automatic])
+                }
+            #endif
+        }
+    }
+
+    @Test
+    func `The selected sort prefers a visible arrow unless the host sets a preference`() throws {
+        var selected = Layout.list
+        let section = LMKMenu.Section.sort(
+            options: [.init(id: Layout.list, title: "List"), .init(id: .grid, title: "Grid", imageVisibility: .hidden)],
+            selected: { (selected, .ascending) },
+            onSelect: { key, _ in selected = key }
+        )
+        let initial = try Self.actions(of: section)
+        initial[1].performWithSender(nil, target: nil)
+        let changed = try Self.actions(of: section)
+        #expect(initial[0].image == UIImage(systemName: "arrow.up"))
+        #expect(changed[1].image == UIImage(systemName: "arrow.up"))
+        #expect(changed[1].subtitle == LMKSortMenu.strings.ascending)
+        #if compiler(>=6.4)
+            if #available(iOS 27, *) {
+                #expect(initial.map(\.preferredImageVisibility) == [.visible, .hidden])
+                #expect(changed.map(\.preferredImageVisibility) == [.automatic, .hidden])
+            }
+        #endif
+    }
+
+    @Test
     func `A single section checks the chosen row and reports a tap`() throws {
         var layout = Layout.list
         let section = LMKMenu.Section.single(

@@ -98,8 +98,8 @@ private final class SegmentedDemoPageViewController: UIViewController {
         column.alignment = .center
         view.addSubview(column)
         column.snp.makeConstraints { make in
-            make.leading.trailing.equalToSuperview().inset(LMKSpacing.large)
-            make.centerY.equalToSuperview()
+            make.leading.trailing.equalTo(view.safeAreaLayoutGuide).inset(LMKSpacing.large)
+            make.centerY.equalTo(view.safeAreaLayoutGuide)
         }
     }
 }
