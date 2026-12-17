@@ -315,6 +315,8 @@ open class LMKButton: UIButton, LMKThemeApplying {
     /// The image for the current toggle state.
     private var shownImage: UIImage? { isToggle && isSelected ? (selectedImage ?? image) : image }
 
+    private var presentsMenuOnTouch: Bool { showsMenuAsPrimaryAction && menu != nil }
+
     override open var isSelected: Bool {
         didSet {
             guard isSelected != oldValue else { return }
@@ -603,7 +605,7 @@ open class LMKButton: UIButton, LMKThemeApplying {
             Self.apply(resolved.selected, to: &appearance)
         }
         if state.contains(.highlighted) {
-            appearance.background = Self.highlightedBackground(variant: stateVariant, base: stateBase, theme: theme) ?? appearance.background
+            appearance.background = highlightedBackground(appearance.background, variant: stateVariant, base: stateBase, theme: theme)
             Self.apply(resolved.highlighted, to: &appearance)
         }
         if state.contains(.focused) {
@@ -644,12 +646,15 @@ open class LMKButton: UIButton, LMKThemeApplying {
     }
 
     /// `base` is the fill of a filled button, the tint of every other variant.
-    private static func highlightedBackground(variant: Variant, base: UIColor, theme: LMKTheme) -> LMKBackgroundStyle? {
-        switch variant {
-        case .filled: .solid(shifted(base, by: highlightedTintDelta))
+    private func highlightedBackground(_ background: LMKBackgroundStyle, variant: Variant, base: UIColor, theme: LMKTheme) -> LMKBackgroundStyle {
+        // Adding a fill only during the press leaves a clear button invisible until UIKit's
+        // menu dismissal spring finishes. Keep it clear so the glyph returns with the menu.
+        if #available(iOS 26, *), background == .clear, presentsMenuOnTouch { return .clear }
+        return switch variant {
+        case .filled: .solid(Self.shifted(base, by: Self.highlightedTintDelta))
         case .tinted: .solid(base.withAlphaComponent(theme.alpha.small))
         case .outlined, .ghost: .solid(base.withAlphaComponent(theme.alpha.xxs))
-        case .glass: nil
+        case .glass: background
         }
     }
 
@@ -717,7 +722,6 @@ open class LMKButton: UIButton, LMKThemeApplying {
     /// on top of that reads as a bounce.
     var pressScale: CGFloat {
         if let scale = resolvedStyle.highlighted?.scale { return scale }
-        let presentsMenuOnTouch = showsMenuAsPrimaryAction && menu != nil
         let shrinks = resolvedStyle.pressAnimation ?? !presentsMenuOnTouch
         return shrinks ? traitCollection.lmkTheme.animation.pressScale : 1
     }

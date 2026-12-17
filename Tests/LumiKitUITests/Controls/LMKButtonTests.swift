@@ -313,6 +313,27 @@ struct LMKButtonTests {
     }
 
     @Test
+    func `A clear menu button stays clear while UIKit animates it into the menu`() {
+        guard #available(iOS 26, *) else { return }
+        let menu = UIMenu(children: [UIAction(title: "One") { _ in }])
+        for style in [LMKButton.Style.ghost(.neutral), .outlined()] {
+            let button = LMKMenu.makeButton(menu: menu, systemImageName: "ellipsis", accessibilityLabel: "More", style: style)
+            button.isHighlighted = true
+            button.updateConfiguration()
+            #expect(button.configuration?.background.backgroundColor == UIColor.clear)
+
+            button.showsMenuAsPrimaryAction = false
+            button.updateConfiguration()
+            #expect(button.configuration?.background.backgroundColor?.cgColor.alpha == button.traitCollection.lmkTheme.alpha.xxs)
+
+            button.showsMenuAsPrimaryAction = true
+            button.style.highlighted = LMKControlStateStyle(background: .solid(.blue))
+            button.updateConfiguration()
+            #expect(button.configuration?.background.backgroundColor == UIColor.blue)
+        }
+    }
+
+    @Test
     func `Selected filled buttons darken the tint and per-state overrides win`() {
         let gray = UIColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1)
         let button = LMKButton(title: "On", style: .filled().tint(gray))
