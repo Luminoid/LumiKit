@@ -65,9 +65,13 @@ public extension LMKNavigationBarItem {
 public extension LMKNavigationBar {
     /// How the system navigation bar responds to scrolling on iOS 27.
     nonisolated enum Minimization: Sendable, Hashable, CaseIterable {
+        /// Let UIKit decide when to minimize the bar.
         case automatic
+        /// Keep the bar expanded while scrolling.
         case never
+        /// Minimize the bar when the user scrolls down.
         case onScrollDown
+        /// Minimize the bar when the user scrolls up.
         case onScrollUp
     }
 }

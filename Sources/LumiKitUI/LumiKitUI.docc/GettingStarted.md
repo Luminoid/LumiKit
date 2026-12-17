@@ -6,7 +6,7 @@ Link the products you need, apply a theme at launch, and build screens from toke
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Luminoid/LumiKit.git", from: "1.0.0"),
+    .package(url: "https://github.com/Luminoid/LumiKit.git", from: "1.1.0"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
@@ -18,7 +18,7 @@ targets: [
 
 `LumiKitDebug` (network capture and the request inspector) belongs in debug builds only. `LumiKitCore` is linked with `LumiKitUI` but not re-exported: add `import LumiKitCore` in files that name its types (`LMKLogger`, `LMKDateFormat`, `LMKCalendarDay`), and link it on its own for a target without UIKit.
 
-On `main`, ``LMKRefreshControl`` ships with `LumiKitUI`. This change is unreleased. The `1.0.0` release still uses Lottie.
+Starting in 1.1.0, `LumiKitUI` includes ``LMKRefreshControl``. The standard ring still works through the `LumiKitLottie` compatibility product. If your app supplies a custom animation, remove the `animation:` argument and use `Style.tintColor` to customize the native ring. Apps that need to play an animation asset must provide their own refresh control.
 
 ## Apply a theme
 

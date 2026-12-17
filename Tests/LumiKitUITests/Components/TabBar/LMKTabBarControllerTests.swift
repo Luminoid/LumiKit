@@ -38,6 +38,16 @@ struct LMKTabBarControllerTests {
     }
 
     @Test
+    func `The original style initializer still works as a function reference`() {
+        let makeStyle: (UIColor?, UIColor?, UIColor?, LMKTextStyle?, UIColor?, UIColor?, Bool?, Bool?, Bool?, Bool?) -> LMKTabBarController.Style = LMKTabBarController.Style.init
+        let style = makeStyle(nil, nil, nil, nil, nil, nil, nil, false, true, false)
+
+        #expect(style.sidebarPlacement == .sidebar)
+        #expect(style.prominentTabIdentifier == nil)
+        #expect(style.automaticallyActivatesSearch == false)
+    }
+
+    @Test
     func `Tabs build UITabs in order, wrap roots in LMKNavigationController, and start on the first`() {
         let counter = Counter()
         let controller = makeController(counter: counter)

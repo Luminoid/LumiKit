@@ -21,7 +21,9 @@ public extension LMKScene {
         public var isInteractivelyResizing: Bool
         /// The layout tier of this size (`LMKDevice.screenSize(for:)`).
         public var screenSize: LMKDevice.ScreenSize
+        /// The window's horizontal size class at this layout pass.
         public var horizontalSizeClass: UIUserInterfaceSizeClass = .unspecified
+        /// The window's vertical size class at this layout pass.
         public var verticalSizeClass: UIUserInterfaceSizeClass = .unspecified
         /// Active folds and occlusions in window coordinates.
         public var reservedRegions = ReservedRegions()

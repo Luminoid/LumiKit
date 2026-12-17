@@ -4,12 +4,26 @@
 //
 
 import LumiKitLottie
+import struct LumiKitUI.LMKTheme
 import Testing
 import UIKit
 
-/// Existing clients can keep importing only the compatibility product.
+/// The original control name and theme property work with the native refresh control.
 @MainActor
 struct LMKLottieRefreshControlTests {
+    @Test
+    func `The original and native refresh names share a theme style`() {
+        var theme = LMKTheme.default
+        let original = LMKLottieRefreshControl.Style(minimumSpinDuration: 1, haptics: false)
+        let replacement = LMKLottieRefreshControl.Style(haptics: true)
+
+        theme.lottieRefreshControl = original
+        #expect(theme.refreshControl == original)
+
+        theme.refreshControl = replacement
+        #expect(theme.lottieRefreshControl == replacement)
+    }
+
     @Test
     func `The old name installs a styled refresh control on a table view`() throws {
         let table = UITableView()

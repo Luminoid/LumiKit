@@ -20,6 +20,7 @@ import UIKit
 public final class LMKRefreshControl: UIRefreshControl, LMKThemeApplying {
     // MARK: - Style
 
+    /// Controls the ring's appearance, pull behavior and haptic feedback.
     public nonisolated struct Style: Sendable, Equatable, LMKThemeExtension {
         /// Pull distance in points for a full ring. Defaults to the theme's pull threshold.
         public var pullThreshold: CGFloat?
@@ -32,6 +33,7 @@ public final class LMKRefreshControl: UIRefreshControl, LMKThemeApplying {
         /// Impact haptic when the pull crosses the threshold. Enabled by default.
         public var haptics: Bool?
 
+        /// Creates a style that inherits each omitted value from the theme.
         public init(
             pullThreshold: CGFloat? = nil,
             minimumSpinDuration: TimeInterval? = nil,
@@ -46,8 +48,10 @@ public final class LMKRefreshControl: UIRefreshControl, LMKThemeApplying {
             self.haptics = haptics
         }
 
+        /// A style with no overrides.
         public static let defaultValue = Self()
 
+        /// Returns a copy with each non-nil value from `other` applied.
         public func merging(_ other: Self) -> Self {
             Self(
                 pullThreshold: other.pullThreshold ?? pullThreshold,
@@ -61,10 +65,12 @@ public final class LMKRefreshControl: UIRefreshControl, LMKThemeApplying {
 
     // MARK: - Strings
 
+    /// Localized text for the keyboard shortcut.
     public nonisolated struct Strings: Sendable, Equatable {
         /// Title of the Command-R key command.
         public var refresh: String
 
+        /// Uses the localized refresh title unless you provide a replacement.
         public init(refresh: String = LMKLocalized("refreshControl.refresh")) {
             self.refresh = refresh
         }
@@ -128,12 +134,14 @@ public final class LMKRefreshControl: UIRefreshControl, LMKThemeApplying {
 
     // MARK: - Initialization
 
+    /// Creates a control with per-instance overrides for the theme's refresh style.
     public init(style: Style) {
         self.style = style
         super.init()
         setup()
     }
 
+    /// Creates a control that inherits its style from the theme.
     override public convenience init() {
         self.init(style: Style())
     }
@@ -222,6 +230,7 @@ public final class LMKRefreshControl: UIRefreshControl, LMKThemeApplying {
 
     // MARK: - Theme
 
+    /// Applies the theme and instance overrides, then calls `didApplyStyle`.
     public func applyTheme(_ theme: LMKTheme) {
         resolvedStyle = theme.refreshControl.merging(style)
         applyTint()
@@ -237,6 +246,7 @@ public final class LMKRefreshControl: UIRefreshControl, LMKThemeApplying {
 
     // MARK: - Layout
 
+    /// Pauses the ring offscreen and resumes it when the control returns during a refresh.
     override public func didMoveToWindow() {
         super.didMoveToWindow()
         if window == nil {
@@ -246,6 +256,7 @@ public final class LMKRefreshControl: UIRefreshControl, LMKThemeApplying {
         }
     }
 
+    /// Sizes the ring to fit the control and positions it clear of active folds when possible.
     override public func layoutSubviews() {
         super.layoutSubviews()
         let preferred = resolvedStyle.size ?? traitCollection.lmkTheme.spacing.xxl * 2
@@ -329,6 +340,7 @@ public final class LMKRefreshControl: UIRefreshControl, LMKThemeApplying {
 
     // MARK: - Refreshing
 
+    /// Starts the indicator programmatically without calling `onRefresh`.
     override public func beginRefreshing() {
         super.beginRefreshing()
         startSpinning()
@@ -347,6 +359,7 @@ public final class LMKRefreshControl: UIRefreshControl, LMKThemeApplying {
         spin()
     }
 
+    /// Dismisses the indicator once its minimum spin duration has elapsed.
     override public func endRefreshing() {
         guard isRefreshing || isAnimatingRefresh, !isDismissing else { return }
         if let startTime = spinStartTime {

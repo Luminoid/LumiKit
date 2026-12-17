@@ -47,7 +47,7 @@ final class ListRowDetailViewController: UIViewController, UITableViewDataSource
     /// Text-only rows at the compact height, and one with a custom style.
     private lazy var compactRows: [LMKListRowConfiguration] = [
         LMKListRowConfiguration(title: "About"),
-        LMKListRowConfiguration(title: "Version", detail: "1.0.0", trailing: .none),
+        LMKListRowConfiguration(title: "Version", detail: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String, trailing: .none),
         LMKListRowConfiguration(
             title: "Roomy row",
             subtitle: "contentInsets and textSpacing from Style",

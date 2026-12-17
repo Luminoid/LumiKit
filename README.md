@@ -45,7 +45,7 @@ LumiKit supports Swift 6.2 or later, Xcode 26 and 27, iOS 18 and Mac Catalyst 18
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Luminoid/LumiKit.git", from: "1.0.0"),
+    .package(url: "https://github.com/Luminoid/LumiKit.git", from: "1.1.0"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
@@ -55,7 +55,9 @@ targets: [
 ]
 ```
 
-The `1.0.0` release still resolves Lottie. On `main`, `LumiKitUI` includes [native pull-to-refresh](Sources/LumiKitUI/LumiKitUI.docc/ControlCatalog.md#pull-to-refresh). SnapKit is the only third-party dependency. Apps using the 1.x refresh control can [migrate to `LMKRefreshControl`](Sources/LumiKitLottie/LumiKitLottie.docc/LumiKitLottie.md) before dropping the compatibility product.
+LumiKit 1.1.0 includes [native pull-to-refresh](Sources/LumiKitUI/LumiKitUI.docc/ControlCatalog.md#pull-to-refresh) in `LumiKitUI`. SnapKit is the only third-party dependency.
+
+**Upgrading from 1.0.0?** The standard ring still works through `LumiKitLottie` and `LMKLottieRefreshControl`. Apps that supply a custom Lottie animation or access `animationView` must [migrate before upgrading](Sources/LumiKitLottie/LumiKitLottie.docc/LumiKitLottie.md#migrate-custom-animations). Version 1.1.0 removes those APIs.
 
 If you're upgrading from 0.x, read [docs/MIGRATION-1.0.md](docs/MIGRATION-1.0.md) and run `Scripts/migrate-1.0.sh <your-app> --dry-run`.
 

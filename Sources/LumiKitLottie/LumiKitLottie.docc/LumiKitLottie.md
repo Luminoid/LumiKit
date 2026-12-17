@@ -24,7 +24,9 @@ Call `endRefreshing()` when loading finishes. The `onRefresh` callback, manual s
 
 ## Migrate custom animations
 
-The native ring cannot play animation assets. Remove the `animation:` argument from initializers and `install` calls. The `animation`, `animationView` and `bundledAnimation` properties and the `Timeline` type are gone, including through the compatibility alias.
+Version 1.1.0 removes custom animation support, including through the compatibility alias. Remove the `animation:` argument from initializers and `install` calls, and remove references to `animation`, `bundledAnimation` and `Timeline`.
+
+If you used `animationView` for view customization, use `ringView` instead. It is a decorative `UIView` that displays the native ring. The control manages its position, size, visibility and animation.
 
 Use `Style.tintColor` for the ring color. Remove `timeline`, `tintKeypath` and `appliesTint` from style declarations. The style still supports `pullThreshold`, `minimumSpinDuration`, `size` and `haptics`. Apps that need a custom animated asset must provide their own refresh control.
 

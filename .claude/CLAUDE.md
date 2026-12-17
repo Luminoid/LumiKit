@@ -95,6 +95,8 @@ Tests scope a theme without global mutation: `LMKThemeTesting.traits(for:style:c
 
 ## Build and test
 
+Release baseline for 1.1.0 is 1,740 tests on the iOS 26.2 simulator.
+
 ```bash
 make check            # SwiftLint --strict + SwiftFormat --lint (the pre-commit hook runs the same on staged files)
 make build            # iOS Simulator: platform=iOS Simulator,name=iPhone 17,OS=26.2 (DEST overrides)
@@ -135,7 +137,7 @@ The sweep and the unit tests cannot touch the screen. Gestures (taps landing on 
 - **Line widths are whole pixels.** 1.5pt at 3x is 4.5 pixels and Core Animation draws 4 on one edge and 5 on another. Borders and strokes go through `LMKLayout.pixelAligned(_:for:)`.
 - **Changing `action.state` (or `image`, `subtitle`) in a handler does not repaint an open menu**: the handler gets a copy. A `.keepsMenuPresented` row repaints by rebuilding the visible menu: `UIContextMenuInteraction.updateVisibleMenu` for a button or a view (the block runs once per visible menu, so an open submenu is matched by its stable identifier), and a fresh menu with the same identifier assigned to `UIBarButtonItem.menu` for a bar button, which has no public interaction (an open submenu collapses to the top level there). The source comes from `action.presentationSourceItem`; `LMKMenu.reloadVisibleMenu(presenting:)` does all of it.
 - **A trait handler re-applies what the trait changed, nothing more.** `lmk_apply`'s handler used to re-set the stored text color on every Dynamic Type, layout direction, or theme change, which wiped a `textColor` the host set after `UILabel.lmk_make` (black text on a black swatch). Token colors are dynamic and follow those changes by themselves; the handler re-applies the font and line metrics only.
-- **A button whose menu opens on touch is animated by UIKit.** iOS 26 morphs the button into the menu and springs it back on close; `LMKButton`'s press spring on top read as a bounce, so it is off for `showsMenuAsPrimaryAction` buttons unless the style sets `pressAnimation`. The settle on close is UIKit's and stays.
+- **UIKit animates a button whose menu opens on touch.** On iOS 26 and later, a temporary press fill on a clear button can hide the glyph until the dismissal animation finishes. `LMKButton` keeps clear menu buttons transparent and skips its press spring unless the style explicitly overrides these defaults.
 - **A disabled control absorbs touches.** UIKit's own controls answer `bounds.contains(point)` while disabled, so a tap on a disabled button never reaches the row behind it; LumiKit's controls match, and `LMKButton.isLoading` absorbs the same way (it refuses tracking instead of turning interaction off).
 - **`UISlider.trackConfiguration = nil` on iOS 26.2 pins the value at the minimum for good**: every later `value` is ignored. `LMKSlider` replaces a published tick configuration with a plain one instead of clearing it.
 - **A wheel `UIDatePicker` throws under the Mac idiom.** `LMKDatePicker.Configuration.resolvedPickerStyle(for:)` maps `.wheels` to `.inline` (date modes) or `.compact` (time) there; build pickers through `LMKDatePicker.makePicker(_:)`.

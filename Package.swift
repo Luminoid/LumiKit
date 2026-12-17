@@ -122,7 +122,7 @@ let package = Package(
         ),
         .testTarget(
             name: "LumiKitLottieTests",
-            dependencies: ["LumiKitLottie"],
+            dependencies: ["LumiKitLottie", "LumiKitUI"],
             path: "Tests/LumiKitLottieTests"
         ),
     ]

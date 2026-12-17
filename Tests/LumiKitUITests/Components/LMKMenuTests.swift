@@ -26,6 +26,21 @@ struct LMKMenuTests {
     }
 
     @Test
+    func `The original menu factories still work as function references`() {
+        let option = LMKMenu.Option<Layout>.init(id:title:subtitle:systemImageName:isEnabled:)
+        let action = LMKMenu.Action.init(title:subtitle:systemImageName:isDestructive:isEnabled:handler:)
+        let submenu = LMKMenu.Section.submenu(title:systemImageName:sections:)
+
+        let choice = option(.grid, "Grid", nil, "square.grid.2x2", true)
+        let command = action("Select", nil, "checkmark.circle", false, true) {}
+        let group = submenu("Options", "ellipsis", [.actions([command])])
+
+        #expect(choice.imageVisibility == nil)
+        #expect(command.imageVisibility == .automatic)
+        #expect(group.imageVisibility == .automatic)
+    }
+
+    @Test
     func `Image preferences preserve symbols and checkmarks when a submenu rebuilds`() throws {
         let choices: [LMKMenu.Option<Layout>] = [
             .init(id: .list, title: "List", systemImageName: "list.bullet", imageVisibility: .visible),

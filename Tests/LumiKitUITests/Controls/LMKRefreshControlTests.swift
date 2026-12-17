@@ -237,6 +237,10 @@ struct LMKRefreshControlTests {
         #expect(control.resolvedStyle.pullThreshold == 120)
         #expect(control.resolvedStyle.size == 40)
         #expect(applied == control.resolvedStyle)
+
+        control.style = .defaultValue
+        #expect(control.resolvedStyle == control.traitCollection.lmkTheme.refreshControl)
+        #expect(applied == control.resolvedStyle)
     }
 
     @Test

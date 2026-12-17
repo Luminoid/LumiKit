@@ -26,6 +26,7 @@ public extension LMKScene {
         /// Areas covered by system elements, such as an active camera.
         public var occlusions: [CGRect]
 
+        /// Creates reserved regions from rectangles in the same coordinate space as the area passed to `largestPane(in:)`.
         public init(divisions: [CGRect] = [], occlusions: [CGRect] = []) {
             self.divisions = divisions
             self.occlusions = occlusions

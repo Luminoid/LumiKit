@@ -2,40 +2,42 @@
 
 All notable changes to LumiKit will be documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+LumiKit follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with one exception for custom refresh animations in 1.1.0.
 
 ## [Unreleased]
 
-### Breaking changes
+## [1.1.0] - 2026-12-17
 
-- The refresh control no longer accepts custom Lottie animations. Remove `animation:` arguments, `animation`, `animationView`, `bundledAnimation`, `Timeline` and the `timeline`, `tintKeypath` and `appliesTint` style options. Use `tintColor` to color the native ring.
+LumiKit 1.1 adds native pull-to-refresh, iOS 27 navigation and menu options, and layouts that adapt as iPhone Duo folds and unfolds.
+
+### Removed
+
+- **Breaking change for custom refresh animations.** LumiKit no longer downloads or links Lottie. Apps using the standard ring can keep `LMKLottieRefreshControl` and `LMKTheme.lottieRefreshControl` through the `LumiKitLottie` product.
+- To [migrate a custom refresh control](https://github.com/Luminoid/LumiKit/blob/1.1.0/Sources/LumiKitLottie/LumiKitLottie.docc/LumiKitLottie.md#migrate-custom-animations), remove the `animation:` argument, the `animation`, `animationView` and `bundledAnimation` properties, and the `Timeline` type from your code. Drop the `timeline`, `tintKeypath` and `appliesTint` style options. Use `Style.tintColor` to color the native ring or supply your own control to play animation assets.
 
 ### Added
 
-- `LumiKitUI` includes `LMKRefreshControl` and `LMKTheme.refreshControl`. The ring fills as you pull and spins while refreshing. Reduce Motion uses the system indicator.
-- iOS 27 navigation bar minimization, sidebar placement, prominent tabs and menu image preferences, all callable on earlier systems.
-- `UIView.lmk_reservedRegions` and `LMKScene.ReservedRegions.largestPane(in:)` for layout around active folds and occlusions on iOS 27.1 and later. Window geometry observations include reserved regions and both size classes.
-- `LMKSpacingTheme.cardPadding(for:)` and `cellPaddingVertical(for:)` resolve spacing in a specific window.
+- **Pull-to-refresh.** `LumiKitUI` includes `LMKRefreshControl` and `LMKTheme.refreshControl`. The ring fills as you pull and spins while loading. Reduce Motion uses the system indicator.
+- **Navigation and menus.** On iOS 27, `UINavigationItem.lmk_setBarMinimization(_:)` controls how the navigation bar responds to scrolling. Tab bars support `sidebarPlacement` and `prominentTabIdentifier`. Use `LMKMenu.ImageVisibility` to request that UIKit show or hide symbols on options, commands and submenus.
+- **Adaptive layouts.** On iOS 27.1 and later, `UIView.lmk_reservedRegions` and `LMKScene.ReservedRegions.largestPane(in:)` help place content around folds and occlusions. Window geometry observations include reserved regions and both size classes. `LMKSpacingTheme.cardPadding(for:)` and `cellPaddingVertical(for:)` use the view’s own window.
+- **Example app.** The catalog uses a split view on wide displays. The Glass demo lets you adjust the gap between elements and see when they merge.
 
 ### Changed
 
-- LumiKit no longer downloads or links Lottie. The `LumiKitLottie` product keeps `LMKLottieRefreshControl` and `LMKTheme.lottieRefreshControl` as compatibility aliases.
-- The sidebar option now follows regular width and height on every device, including iPhone Duo. The Example catalog uses a split view on wide displays.
+- Sidebar placement now follows the window’s width and height size classes on every device. Compact windows keep the tab bar.
+- Navigation bars, overlays and photo controls adapt when system controls move to the side. The crop editor preserves the selection as the available space changes.
 - The selected sort option requests a visible direction arrow on iOS 27.
+- The multi-select enum picker gives Done the same corners as Cancel unless you customize them.
 
 ### Fixed
 
-- Bottom sheets fit the visible column beside a sidebar, and custom navigation bars keep Close and Back clear of the top corners when system controls move to the side.
-- The floating button stays in its resting corner during layout, and the photo browser keeps its page indicator, counter and date centered on the photo whenever they fit.
-- Scrollable segmented controls share extra width between segments without breaking label width constraints.
-- The multi-select enum picker gives Done the same corners as Cancel unless the Done style specifies its own.
-- Opening a filter or sort menu no longer triggers a UIKit warning about updating a menu before it is visible.
-- Overlays and photo controls follow asymmetric safe areas as side controls move. The crop editor keeps the same selection when the available area changes.
-- `LMKChipView` pins its content just below required priority, so a chip hosted by frame in `LMKChipFlowView` no longer logs an unsatisfiable-constraints block per edge on its first layout at a zero frame.
-- A long navigation bar title no longer squeezes a text item such as Edit onto two lines; the title truncates instead.
-- Reassigning `LMKMonthCalendarView.style` with an unchanged look no longer rebuilds the month header each time.
-- `LMKButton` carries the theme's `minimumHeight` floor on a layout guide instead of a constraint on the button itself, so a button hosted by frame (a table cell's `accessoryView`) keeps the frame its host set instead of drifting to the host's origin.
+- Ghost and outlined menu buttons reappear as the menu closes on iOS 26 and later. Opening a filter or sort menu no longer triggers a UIKit warning.
+- Long navigation titles truncate before text buttons such as Edit wrap onto a second line.
+- Clearing tab bar style overrides restores the default scrolling and search behavior, including for search tabs that were hidden.
+- Bottom sheets fit beside a sidebar. Floating buttons stay in their resting corner, and buttons in table cell accessories keep their assigned position.
+- Chips in a flow layout and scrollable segmented controls with extra space no longer trigger Auto Layout warnings.
+- Reapplying the same calendar style avoids unnecessary layout work in the month header.
 
 ## [1.0.0] - 2026-10-04
 
@@ -734,7 +736,8 @@ Codable themes, a `LumiKitSwiftUI` product, video in the photo browser, and the 
 - All configurable strings use module-level `nonisolated(unsafe)` vars for localization
 - MIT License
 
-[Unreleased]: https://github.com/Luminoid/LumiKit/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/Luminoid/LumiKit/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/Luminoid/LumiKit/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/Luminoid/LumiKit/compare/0.12.0...1.0.0
 [0.12.0]: https://github.com/Luminoid/LumiKit/compare/0.11.0...0.12.0
 [0.11.0]: https://github.com/Luminoid/LumiKit/compare/0.10.0...0.11.0

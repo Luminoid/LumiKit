@@ -52,6 +52,35 @@ public extension LMKTabBarController {
         /// `UISearchTab.automaticallyActivatesSearch`); `nil` = the system default. No effect before 26.
         public var automaticallyActivatesSearch: Bool?
 
+        /// The original initializer for callers that pass it as a function.
+        public init(
+            backgroundColor: UIColor?,
+            selectedTint: UIColor?,
+            normalTint: UIColor?,
+            titleTextStyle: LMKTextStyle?,
+            badgeBackgroundColor: UIColor?,
+            badgeTextColor: UIColor?,
+            forcesOpaqueBackground: Bool?,
+            minimizesOnScroll: Bool?,
+            prefersSidebarOnIPad: Bool?,
+            automaticallyActivatesSearch: Bool?
+        ) {
+            self.init(
+                backgroundColor: backgroundColor,
+                selectedTint: selectedTint,
+                normalTint: normalTint,
+                titleTextStyle: titleTextStyle,
+                badgeBackgroundColor: badgeBackgroundColor,
+                badgeTextColor: badgeTextColor,
+                forcesOpaqueBackground: forcesOpaqueBackground,
+                minimizesOnScroll: minimizesOnScroll,
+                prefersSidebarOnIPad: prefersSidebarOnIPad,
+                automaticallyActivatesSearch: automaticallyActivatesSearch,
+                sidebarPlacement: nil
+            )
+        }
+
+        /// Creates a tab bar style. An explicit `sidebarPlacement` takes precedence over `prefersSidebarOnIPad`.
         public init(
             backgroundColor: UIColor? = nil,
             selectedTint: UIColor? = nil,

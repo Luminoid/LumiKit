@@ -255,6 +255,7 @@ public final class LMKToastView: UIView, LMKThemeApplying {
 
     private var rowStack: UIStackView?
 
+    /// Releases the old host's placement guide when the toast moves or is dismissed.
     override public func willMove(toSuperview newSuperview: UIView?) {
         super.willMove(toSuperview: newSuperview)
         if newSuperview !== superview { placementGuide.remove() }

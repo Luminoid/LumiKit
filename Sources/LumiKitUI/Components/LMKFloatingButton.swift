@@ -225,6 +225,7 @@ public final class LMKFloatingButton: UIControl, LMKThemeApplying {
         updateAccessibility()
     }
 
+    /// The button's preferred square size after applying the theme and instance style.
     override public var intrinsicContentSize: CGSize {
         CGSize(width: buttonSize, height: buttonSize)
     }

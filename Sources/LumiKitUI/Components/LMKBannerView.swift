@@ -245,6 +245,7 @@ public final class LMKBannerView: UIView, LMKThemeApplying {
         updateAccessibilityElements()
     }
 
+    /// Releases the old host's placement guide when the banner moves or is dismissed.
     override public func willMove(toSuperview newSuperview: UIView?) {
         super.willMove(toSuperview: newSuperview)
         if newSuperview !== superview { placementGuide.remove() }

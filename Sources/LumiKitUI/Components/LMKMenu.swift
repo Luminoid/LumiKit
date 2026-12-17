@@ -40,8 +40,11 @@ public enum LMKMenu {
     /// An iOS 27 menu image preference. Earlier systems keep the supplied image and use
     /// their usual presentation. A preference never changes the row's selection checkmark.
     public nonisolated enum ImageVisibility: Sendable, Hashable {
+        /// Let UIKit decide whether to show the image.
         case automatic
+        /// Request the image even when the menu would normally hide it.
         case visible
+        /// Omit the image while retaining the row's selection state.
         case hidden
     }
 
@@ -57,7 +60,13 @@ public enum LMKMenu {
         public var imageVisibility: ImageVisibility?
         public var isEnabled: Bool
 
-        public init(id: ID, title: String, subtitle: String? = nil, systemImageName: String? = nil, imageVisibility: ImageVisibility? = nil, isEnabled: Bool = true) {
+        /// Creates a choice with the section's default image behavior.
+        public init(id: ID, title: String, subtitle: String? = nil, systemImageName: String? = nil, isEnabled: Bool = true) {
+            self.init(id: id, title: title, subtitle: subtitle, systemImageName: systemImageName, imageVisibility: nil, isEnabled: isEnabled)
+        }
+
+        /// Creates a choice with an image preference. Pass `nil` to use the section's default.
+        public init(id: ID, title: String, subtitle: String? = nil, systemImageName: String? = nil, imageVisibility: ImageVisibility?, isEnabled: Bool = true) {
             self.id = id
             self.title = title
             self.subtitle = subtitle
@@ -72,16 +81,30 @@ public enum LMKMenu {
         public var title: String
         public var subtitle: String?
         public var systemImageName: String?
+        /// How UIKit should display the command's symbol on iOS 27 and later.
         public var imageVisibility: ImageVisibility
         public var isDestructive: Bool
         public var isEnabled: Bool
         public var handler: @MainActor () -> Void
 
+        /// Creates a command with automatic image visibility.
         public init(
             title: String,
             subtitle: String? = nil,
             systemImageName: String? = nil,
-            imageVisibility: ImageVisibility = .automatic,
+            isDestructive: Bool = false,
+            isEnabled: Bool = true,
+            handler: @escaping @MainActor () -> Void
+        ) {
+            self.init(title: title, subtitle: subtitle, systemImageName: systemImageName, imageVisibility: .automatic, isDestructive: isDestructive, isEnabled: isEnabled, handler: handler)
+        }
+
+        /// Creates a command with a preferred symbol visibility.
+        public init(
+            title: String,
+            subtitle: String? = nil,
+            systemImageName: String? = nil,
+            imageVisibility: ImageVisibility,
             isDestructive: Bool = false,
             isEnabled: Bool = true,
             handler: @escaping @MainActor () -> Void
@@ -406,7 +429,12 @@ public extension LMKMenu.Section {
     }
 
     /// One row that opens `sections` as a nested menu.
-    static func submenu(title: String, systemImageName: String? = nil, imageVisibility: LMKMenu.ImageVisibility = .automatic, sections: [Self]) -> Self {
+    static func submenu(title: String, systemImageName: String? = nil, sections: [Self]) -> Self {
+        submenu(title: title, systemImageName: systemImageName, imageVisibility: .automatic, sections: sections)
+    }
+
+    /// A submenu with a visibility preference for the symbol on its opening row.
+    static func submenu(title: String, systemImageName: String? = nil, imageVisibility: LMKMenu.ImageVisibility, sections: [Self]) -> Self {
         Self(title: title, options: [], systemImageName: systemImageName, imageVisibility: imageVisibility) {
             LMKMenu.makeElements(sections: sections)
         }
