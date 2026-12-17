@@ -116,6 +116,32 @@ struct LMKFloatingButtonTests {
     }
 
     @Test
+    func `A fresh layout solve preserves the resting corner beside side controls`() {
+        let host = UIViewController()
+        host.additionalSafeAreaInsets.right = 84
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 951, height: 669))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        let button = LMKFloatingButton(icon: nil)
+        host.view.addSubview(button)
+        host.view.layoutIfNeeded()
+        #expect(button.translatesAutoresizingMaskIntoConstraints)
+        #expect(!button.hasAmbiguousLayout)
+        let safe = host.view.safeAreaLayoutGuide.layoutFrame
+        #expect(button.frame.maxX == safe.maxX - LMKSpacing.large)
+        #expect(button.frame.maxY == safe.maxY - LMKSpacing.large)
+
+        button.move(to: .topTrailing, animated: false)
+        button.style.size = 48
+        host.view.setNeedsUpdateConstraints()
+        host.view.layoutIfNeeded()
+        #expect(button.frame.maxX == safe.maxX - LMKSpacing.large)
+        #expect(button.frame.minY == safe.minY + LMKSpacing.large)
+        #expect(button.bounds.width == 48)
+    }
+
+    @Test
     func `The button follows a superview resize`() {
         let (window, host) = Self.makeHost()
         defer { window.isHidden = true }

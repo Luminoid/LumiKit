@@ -26,6 +26,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Bottom sheets fit the visible column beside a sidebar, and custom navigation bars keep Close and Back clear of the top corners when system controls move to the side.
+- The floating button stays in its resting corner during layout, and the photo browser keeps its page indicator, counter and date centered on the photo whenever they fit.
+- Scrollable segmented controls share extra width between segments without breaking label width constraints.
+- The multi-select enum picker gives Done the same corners as Cancel unless the Done style specifies its own.
+- Opening a filter or sort menu no longer triggers a UIKit warning about updating a menu before it is visible.
 - Overlays and photo controls follow asymmetric safe areas as side controls move. The crop editor keeps the same selection when the available area changes.
 - `LMKChipView` pins its content just below required priority, so a chip hosted by frame in `LMKChipFlowView` no longer logs an unsatisfiable-constraints block per edge on its first layout at a zero frame.
 - A long navigation bar title no longer squeezes a text item such as Edit onto two lines; the title truncates instead.

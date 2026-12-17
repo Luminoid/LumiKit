@@ -124,6 +124,33 @@ struct LMKEnumPickerTests {
     }
 
     @Test
+    func `Done follows the sheet's Cancel corners unless it has its own shape`() {
+        let (host, window) = makeHost()
+        defer { window.isHidden = true }
+        let sheet = LMKEnumPicker.present(from: host, title: "Filter", options: TestSortOption.allCases, selection: [.name]) { _ in }
+        var theme = LMKTheme()
+        theme.cornerRadius.medium = theme.cornerRadius.small
+        sheet.applyTheme(theme)
+        for button in [sheet.doneButton, sheet.cancelButton] {
+            button.updateConfiguration()
+            #expect(button.configuration?.cornerStyle == .fixed)
+            #expect(button.configuration?.background.cornerRadius == theme.cornerRadius.medium)
+        }
+
+        theme.enumPicker.sheet.cancelButton.surface.corners = .capsule
+        sheet.applyTheme(theme)
+        sheet.doneButton.updateConfiguration()
+        #expect(sheet.doneButton.configuration?.cornerStyle == .capsule)
+
+        theme.enumPicker.doneButton.surface.corners = .fixed(theme.cornerRadius.large)
+        sheet.applyTheme(theme)
+        sheet.doneButton.updateConfiguration()
+        sheet.cancelButton.updateConfiguration()
+        #expect(sheet.doneButton.configuration?.background.cornerRadius == theme.cornerRadius.large)
+        #expect(sheet.cancelButton.configuration?.cornerStyle == .capsule)
+    }
+
+    @Test
     func `Multi-select toggles rows, Done commits, cancel discards`() async {
         let (host, window) = makeHost()
         defer { window.isHidden = true }

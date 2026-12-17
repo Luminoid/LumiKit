@@ -46,7 +46,7 @@ final class DeviceDisplayDetailViewController: DetailViewController {
                 + "Up to 375 pt is compact, up to 402 pt is regular, and wider layouts are large.",
             color: LMKColor.textPrimary
         ))
-        refreshValues()
+        view.setNeedsLayout()
     }
 
     override func viewDidLayoutSubviews() {
@@ -55,7 +55,8 @@ final class DeviceDisplayDetailViewController: DetailViewController {
     }
 
     private func addInfoRow(key: String, title: String) {
-        let row = UIStackView(lmk_axis: .horizontal, spacing: LMKSpacing.small)
+        // The parent stack has no width until the scroll stack pins it after setup.
+        let row = UIStackView(lmk_axis: .vertical, spacing: LMKSpacing.small)
         let label = UILabel.lmk_make(.body, text: title)
         let value = UILabel.lmk_make(.bodyMedium, text: "…")
         label.numberOfLines = 0
@@ -92,8 +93,8 @@ final class DeviceDisplayDetailViewController: DetailViewController {
         setValue("cardPadding", String(format: "%.0f pt", traits.lmkTheme.spacing.cardPadding(for: view)))
         setValue("cellPadding", String(format: "%.0f pt", traits.lmkTheme.spacing.cellPaddingVertical(for: view)))
 
-        for row in rows {
-            let width = row.arrangedSubviews.reduce(row.spacing) { $0 + $1.intrinsicContentSize.width }
+        for row in rows where row.bounds.width > 0 {
+            let width = row.arrangedSubviews.reduce(row.spacing) { $0 + $1.sizeThatFits(UIView.layoutFittingExpandedSize).width }
             let stacked = traits.preferredContentSizeCategory.isAccessibilityCategory || width > row.bounds.width
             let axis: NSLayoutConstraint.Axis = stacked ? .vertical : .horizontal
             guard row.axis != axis else { continue }

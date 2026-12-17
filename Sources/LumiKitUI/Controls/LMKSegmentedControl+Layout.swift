@@ -66,7 +66,7 @@ extension LMKSegmentedControl {
         segmentReferenceWidths = items.map { LMKTextMeasurement.width(of: $0, style: style, traits: traitCollection) }
     }
 
-    /// The pinned width of the segment at `index`, or `nil` in the equal-width layout.
+    /// The natural width of the segment at `index`, or `nil` in the equal-width layout.
     func segmentWidth(at index: Int, theme: LMKTheme) -> CGFloat? {
         guard let reference = segmentReferenceWidths[lmk_safe: index] else { return nil }
         switch resolvedLayout {
@@ -79,15 +79,25 @@ extension LMKSegmentedControl {
         }
     }
 
-    /// Pins each label to its layout width (none in the equal-width layout).
+    /// Scrollable content must at least fill its viewport. Preserve the differences between
+    /// natural widths so every segment gets an equal share of any extra space.
     func applySegmentWidthConstraints(_ theme: LMKTheme) {
         segmentWidthConstraints.forEach { $0.deactivate() }
         segmentWidthConstraints.removeAll()
-        guard segmentLabels.count == segmentReferenceWidths.count else { return }
+        guard segmentLabels.count == segmentReferenceWidths.count,
+              let first = segmentLabels.first, let firstWidth = segmentWidth(at: 0, theme: theme) else { return }
         for (index, label) in segmentLabels.enumerated() {
             guard let width = segmentWidth(at: index, theme: theme) else { continue }
             label.snp.makeConstraints { make in
-                segmentWidthConstraints.append(make.width.equalTo(width).constraint)
+                if resolvedLayout == .fitContent {
+                    segmentWidthConstraints.append(make.width.equalTo(width).constraint)
+                } else if index == 0 {
+                    segmentWidthConstraints.append(make.width.greaterThanOrEqualTo(firstWidth).constraint)
+                    // Hug the floor when scrolling, even if every title is empty.
+                    segmentWidthConstraints.append(make.width.equalTo(firstWidth).priority(.low).constraint)
+                } else {
+                    segmentWidthConstraints.append(make.width.equalTo(first.snp.width).offset(width - firstWidth).constraint)
+                }
             }
         }
     }

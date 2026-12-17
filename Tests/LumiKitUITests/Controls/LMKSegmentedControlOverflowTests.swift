@@ -13,6 +13,40 @@ import UIKit
 
 @MainActor
 struct LMKSegmentedControlOverflowTests {
+    @Test(arguments: [false, true])
+    func `Scrollable segments share surplus width and keep their natural sizes on overflow`(rightToLeft: Bool) throws {
+        let control = LMKSegmentedControl(items: ["Auto", "Never", "Scroll down", "Scroll up"], style: .scrollable)
+        let views: [UIView] = [control, control.scrollView, control.containerView, control.segmentStack, control.indicatorView] + control.segmentLabels
+        for view in views {
+            view.lmk_forceLayoutDirection(rightToLeft ? .rightToLeft : .leftToRight)
+        }
+        control.selectedSegmentIndex = 2
+        let host = UIView(frame: CGRect(origin: .zero, size: control.intrinsicContentSize))
+        let window = UIWindow(frame: host.bounds)
+        window.addSubview(host)
+        host.addSubview(control)
+        control.snp.makeConstraints { $0.edges.equalToSuperview() }
+
+        // The Navigation Bar demo's two Duo widths, a narrow viewport, and back.
+        for width: CGFloat in [434, 903, 200, 434] {
+            host.frame.size.width = width
+            window.layoutIfNeeded()
+            let pixel = LMKLayout.hairline(for: control)
+            let natural = control.intrinsicContentSize.width
+            let extra = max(0, width - natural) / CGFloat(control.numberOfSegments)
+            #expect(abs(control.scrollView.contentSize.width - max(width, natural)) <= pixel)
+            for (index, label) in control.segmentLabels.enumerated() {
+                let floor = try #require(control.segmentWidth(at: index, theme: control.traitCollection.lmkTheme))
+                #expect(abs(label.bounds.width - floor - extra) <= pixel)
+                #expect(control.segmentIndex(atX: label.frame.midX, clampingToEdges: true) == index)
+            }
+            let target = control.segmentLabels[control.selectedSegmentIndex]
+            let center = target.convert(target.bounds, to: control.containerView).midX
+            #expect(abs(control.indicatorView.frame.midX - center) <= pixel)
+            #expect((control.segmentLabels[0].frame.midX > target.frame.midX) == rightToLeft)
+        }
+    }
+
     @Test
     func `Fit-content segments keep their widths and scroll when the host is too narrow`() throws {
         let control = LMKSegmentedControl(items: ["Needs Attention", "Recently Updated", "Under Care", "Overdue"], style: .fitContent)

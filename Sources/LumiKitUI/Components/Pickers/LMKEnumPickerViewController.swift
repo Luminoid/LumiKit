@@ -174,7 +174,11 @@ public final class LMKEnumPickerViewController: LMKBottomSheetViewController, UI
     override public func applyContentTheme(_ theme: LMKTheme) {
         resolvedPickerStyle = theme.enumPicker.merging(pickerStyle)
         titleLabel.lmk_apply(resolvedPickerStyle.titleTextStyle ?? .h3, color: resolvedPickerStyle.titleColor ?? LMKColor.textPrimary)
-        doneButton.style = LMKButton.Style(variant: .filled, minimumHeight: Self.defaultButtonHeight).merging(resolvedPickerStyle.doneButton)
+        doneButton.style = LMKButton.Style(
+            variant: .filled,
+            surface: LMKSurfaceStyle(corners: cancelButton.style.surface.corners),
+            minimumHeight: Self.defaultButtonHeight
+        ).merging(resolvedPickerStyle.doneButton)
         searchBar.style = resolvedPickerStyle.searchBar
 
         // The sheet's content insets place the title, search field, rows, and Done; the cancel

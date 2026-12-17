@@ -44,7 +44,7 @@ public enum LMKEnumPicker {
         public var titleTextStyle: LMKTextStyle?
         /// `nil` = `textPrimary`.
         public var titleColor: UIColor?
-        /// Layered on the default Done look (filled primary, 50pt).
+        /// Done defaults to a filled primary button with a 50pt height floor and the same corners as Cancel.
         public var doneButton: LMKButton.Style
         public var searchBar: LMKSearchBar.Style
         /// Gap between rows; `nil` = `xs`.

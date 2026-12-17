@@ -165,7 +165,6 @@ public final class LMKFloatingButton: UIControl, LMKThemeApplying {
     public private(set) var badgeView: LMKBadgeView?
 
     private var resolved = Style()
-    private var sizeConstraint: Constraint?
     private var iconSizeConstraint: Constraint?
     private var panStartCenter: CGPoint = .zero
     private var isDragging = false
@@ -208,9 +207,6 @@ public final class LMKFloatingButton: UIControl, LMKThemeApplying {
     // MARK: - Setup
 
     private func setupUI() {
-        snp.makeConstraints { make in
-            sizeConstraint = make.width.height.equalTo(Self.defaultSize).constraint
-        }
         iconView.image = icon
         iconView.contentMode = .scaleAspectFit
         iconView.isUserInteractionEnabled = false
@@ -227,6 +223,10 @@ public final class LMKFloatingButton: UIControl, LMKThemeApplying {
         isAccessibilityElement = true
         accessibilityTraits = .button
         updateAccessibility()
+    }
+
+    override public var intrinsicContentSize: CGSize {
+        CGSize(width: buttonSize, height: buttonSize)
     }
 
     override public func layoutSubviews() {
@@ -313,7 +313,12 @@ public final class LMKFloatingButton: UIControl, LMKThemeApplying {
         lmk_apply(surface: surface, defaults: defaults, clipsContent: false)
         alpha = stateAlpha
         transform = scale == 1 ? .identity : CGAffineTransform(scaleX: scale, y: scale)
-        sizeConstraint?.update(offset: buttonSize)
+        // The host lays this button out by frame. A size constraint on the button itself
+        // disables autoresizing translation and lets a later solve reset its center.
+        if bounds.size != intrinsicContentSize {
+            bounds.size = intrinsicContentSize
+            invalidateIntrinsicContentSize()
+        }
         iconView.tintColor = foreground
         iconSizeConstraint?.update(offset: resolved.iconSize ?? theme.layout.iconMedium)
         badgeView?.style = resolved.badge ?? LMKBadgeView.Style()

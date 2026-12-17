@@ -59,7 +59,13 @@ final class ListRowDetailViewController: UIViewController, UITableViewDataSource
         ),
     ]
 
-    private lazy var tableView = LMKListTable.makeInsetGrouped(dataSource: self, delegate: self)
+    private static let systemCellIdentifier = "SystemListRow"
+
+    private lazy var tableView: UITableView = {
+        let table = LMKListTable.makeInsetGrouped(dataSource: self, delegate: self)
+        table.register(UITableViewCell.self, forCellReuseIdentifier: Self.systemCellIdentifier)
+        return table
+    }()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -109,8 +115,10 @@ final class ListRowDetailViewController: UIViewController, UITableViewDataSource
     }
 
     func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
-        let cell = tableView.dequeueReusableCell(withIdentifier: LMKListTable.cellReuseIdentifier, for: indexPath)
-        switch Section(rawValue: indexPath.section) {
+        let section = Section(rawValue: indexPath.section)
+        let identifier = section == .system ? Self.systemCellIdentifier : LMKListTable.cellReuseIdentifier
+        let cell = tableView.dequeueReusableCell(withIdentifier: identifier, for: indexPath)
+        switch section {
         case .rows:
             if indexPath.row < rows.count {
                 cell.lmk_applyListRow(rows[indexPath.row], backgroundColor: LMKColor.backgroundSecondary)

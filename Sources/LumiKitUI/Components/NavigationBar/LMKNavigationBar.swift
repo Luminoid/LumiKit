@@ -349,6 +349,8 @@ public final class LMKNavigationBar: UIView, LMKThemeApplying {
     var rightAccessoryGapConstraint: Constraint?
     var largeTitleAccessoryGapConstraint: Constraint?
     var largeTitleAccessoryTrailingConstraint: Constraint?
+    private var buttonRowTopConstraint: Constraint?
+    private var buttonRowTopPadding: CGFloat = 0
     var buttonRowHeightConstraint: Constraint?
     var largeTitleRowHeightConstraint: Constraint?
     var backLeadingConstraint: Constraint?
@@ -473,7 +475,7 @@ public final class LMKNavigationBar: UIView, LMKThemeApplying {
         // Both rows keep clear of the side safe areas (landscape, the Dynamic Island); the
         // surface and the background content stay full-bleed.
         buttonRow.snp.makeConstraints { make in
-            make.top.equalTo(safeAreaLayoutGuide.snp.top)
+            buttonRowTopConstraint = make.top.equalTo(safeAreaLayoutGuide.snp.top).constraint
             make.leading.trailing.equalTo(safeAreaLayoutGuide)
             buttonRowHeightConstraint = make.height.equalTo(Self.defaultButtonRowHeight).constraint
         }
@@ -573,12 +575,22 @@ public final class LMKNavigationBar: UIView, LMKThemeApplying {
 
     override public func safeAreaInsetsDidChange() {
         super.safeAreaInsetsDidChange()
+        updateTopPadding(theme: traitCollection.lmkTheme)
         invalidateIntrinsicContentSize()
+    }
+
+    /// When system controls move to a side, the top safe inset can disappear. Keep the
+    /// first row clear of the display corners, counting any existing top inset once.
+    private func updateTopPadding(theme: LMKTheme) {
+        let insets = safeAreaInsets
+        let minimumTop = insets.left > 0 || insets.right > 0 ? theme.spacing.large : 0
+        buttonRowTopPadding = max(0, minimumTop - insets.top)
+        buttonRowTopConstraint?.update(offset: buttonRowTopPadding)
     }
 
     override public var intrinsicContentSize: CGSize {
         let rows = buttonRowHeight + (largeTitleEnabled ? largeTitleRowHeight : 0)
-        return CGSize(width: UIView.noIntrinsicMetric, height: safeAreaInsets.top + rows + separatorThickness)
+        return CGSize(width: UIView.noIntrinsicMetric, height: safeAreaInsets.top + buttonRowTopPadding + rows + separatorThickness)
     }
 
     // MARK: - Item rendering
@@ -853,6 +865,7 @@ public final class LMKNavigationBar: UIView, LMKThemeApplying {
         separatorThickness = resolved.separatorThickness ?? LMKLayout.hairline(for: self)
         separatorHeightConstraint?.update(offset: separatorThickness)
 
+        updateTopPadding(theme: theme)
         updateRowHeights()
         invalidateIntrinsicContentSize()
         didApplyStyle?(self)

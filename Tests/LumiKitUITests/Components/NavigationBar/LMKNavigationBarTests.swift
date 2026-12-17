@@ -244,6 +244,47 @@ struct LMKNavigationBarTests {
     }
 
     @Test
+    func `Side controls leave room above Close and Back without stacking padding on a top inset`() throws {
+        let root = UIViewController()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 466, height: 678))
+        window.rootViewController = root
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        // Keep the simulator's own status bar outside the simulated layout.
+        root.view.layoutIfNeeded()
+        let host = UIViewController()
+        root.addChild(host)
+        host.view.frame = root.view.safeAreaLayoutGuide.layoutFrame
+        root.view.addSubview(host.view)
+        host.didMove(toParent: root)
+        host.additionalSafeAreaInsets.right = 84
+        let bar = LMKNavigationBar()
+        bar.setLeftItems([.init(identifier: "close", title: "Close")])
+        bar.install(in: host.view)
+        host.view.layoutIfNeeded()
+
+        let close = try #require(bar.button(forItem: "close"))
+        let padding = bar.traitCollection.lmkTheme.spacing.large
+        #expect(bar.safeAreaInsets.top == 0)
+        #expect(near(close.convert(close.bounds, to: bar).minY, padding))
+        #expect(near(bar.bounds.height, padding + bar.buttonRowHeight + bar.separatorThickness))
+        #expect(near(bar.intrinsicContentSize.height, bar.bounds.height))
+
+        bar.setLeftItems([])
+        bar.showsBackButton = true
+        host.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 84, bottom: 0, right: 0)
+        host.view.layoutIfNeeded()
+        #expect(near(bar.backButton.convert(bar.backButton.bounds, to: bar).minY, padding))
+
+        host.additionalSafeAreaInsets.top = 48
+        host.view.layoutIfNeeded()
+        #expect(near(bar.buttonRow.frame.minY, bar.safeAreaInsets.top))
+        host.additionalSafeAreaInsets = .zero
+        host.view.layoutIfNeeded()
+        #expect(near(bar.buttonRow.frame.minY, bar.safeAreaInsets.top))
+    }
+
+    @Test
     func `updateItem mutates one item and re-renders its button in place`() {
         let bar = LMKNavigationBar()
         bar.setLeftItems([.init(identifier: "edit", title: "Edit")])

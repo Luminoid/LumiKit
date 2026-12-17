@@ -147,6 +147,32 @@ struct LMKBottomSheetViewControllerTests {
     }
 
     @Test
+    func `A regular sheet fits the visible column between a sidebar and side controls`() {
+        let (host, window) = makeHost(width: 951, sizeClass: .regular)
+        defer { window.isHidden = true }
+        host.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 320, bottom: 0, right: 84)
+        let sheet = TestBottomSheet()
+        sheet.present(from: host)
+        sheet.view.layoutIfNeeded()
+        let container = sheet.containerView
+        #expect(abs(container.frame.minX - 320) < 0.5)
+        #expect(abs(container.frame.maxX - 867) < 0.5)
+        #expect(abs(sheet.dragIndicator.frame.midX - container.bounds.midX) < 0.5)
+        #expect(abs(sheet.cancelButton.frame.midX - container.bounds.midX) < 0.5)
+        #expect(abs(sheet.contentLayoutGuide.layoutFrame.width - container.bounds.width) < 0.5)
+
+        sheet.style.maxWidth = 500
+        sheet.view.layoutIfNeeded()
+        #expect(abs(container.frame.width - 500) < 0.5)
+        #expect(abs(container.frame.midX - 593.5) < 0.5)
+
+        // Hiding the sidebar changes the usable column without changing the size class.
+        host.additionalSafeAreaInsets.left = 0
+        window.layoutIfNeeded()
+        #expect(abs(container.frame.midX - 433.5) < 0.5)
+    }
+
+    @Test
     func `In a compact width the sheet spans the host`() async {
         let (host, window) = makeHost(width: 375, sizeClass: .compact)
         defer { window.isHidden = true }
@@ -159,6 +185,20 @@ struct LMKBottomSheetViewControllerTests {
         #expect(LMKBottomSheetViewController.Style(maxWidth: 300).merging(LMKBottomSheetViewController.Style()).maxWidth == 300)
         sheet.dismiss()
         await LMKWait.until { host.children.isEmpty }
+    }
+
+    @Test
+    func `A compact sheet spans the host and centers its handle over the unobscured content`() {
+        let (host, window) = makeHost(width: 466, sizeClass: .compact)
+        defer { window.isHidden = true }
+        host.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: 0, bottom: 0, right: 84)
+        let sheet = TestBottomSheet()
+        sheet.present(from: host)
+        sheet.view.layoutIfNeeded()
+        #expect(sheet.containerView.frame.width == 466)
+        #expect(abs(sheet.dragIndicator.frame.midX - 191) < 0.5)
+        #expect(abs(sheet.contentLayoutGuide.layoutFrame.midX - 191) < 0.5)
+        #expect(abs(sheet.cancelButton.frame.midX - 191) < 0.5)
     }
 
     @Test

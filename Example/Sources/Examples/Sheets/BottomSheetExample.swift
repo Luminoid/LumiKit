@@ -72,13 +72,13 @@ private final class KeyboardAvoidingSheetController: LMKBottomSheetViewControlle
         containerView.addSubview(titleLabel)
         titleLabel.snp.makeConstraints { make in
             make.top.equalTo(contentLayoutGuide.snp.top)
-            make.leading.trailing.equalToSuperview().inset(LMKSpacing.large)
+            make.leading.trailing.equalTo(contentLayoutGuide).inset(LMKSpacing.large)
         }
 
         containerView.addSubview(nameField)
         nameField.snp.makeConstraints { make in
             make.top.equalTo(titleLabel.snp.bottom).offset(LMKSpacing.large)
-            make.leading.trailing.equalToSuperview().inset(LMKSpacing.large)
+            make.leading.trailing.equalTo(contentLayoutGuide).inset(LMKSpacing.large)
             make.bottom.equalTo(contentLayoutGuide.snp.bottom).inset(LMKSpacing.xs)
         }
     }

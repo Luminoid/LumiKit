@@ -14,12 +14,18 @@ import UIKit
 // MARK: - Photo Grid
 
 final class PhotoGridDetailViewController: UIViewController, LMKPhotoGridDataSource, LMKPhotoGridDelegate {
-    /// JPEG bytes rather than decoded images: the grid data source is async,
-    /// and this page demonstrates the intended conformance shape for disk- or
-    /// network-backed sources: decode off the main actor per request, at the
-    /// size asked for, and return a ready-to-display image.
-    private var sampleImageData: [Data] = []
-    private var sampleDates: [Date] = []
+    /// Cache just the encoded samples. Like a disk-backed source, the grid decodes each
+    /// request off the main actor at the size asked for.
+    private let sampleImageData = NSCache<NSNumber, NSData>()
+    private let sampleDates: [Date] = {
+        let calendar = Calendar.current
+        let now = Date()
+        return (0 ..< 300).map { index in
+            let dayOffset = -(index * 2 + (index * 7) % 5)
+            return calendar.date(byAdding: .day, value: dayOffset, to: now) ?? now
+        }
+    }()
+
     private var gridVC: LMKPhotoGridViewController?
     private var showsEmptyState = false
     /// The catalog's title, restored when selection mode ends.
@@ -29,7 +35,7 @@ final class PhotoGridDetailViewController: UIViewController, LMKPhotoGridDataSou
         super.viewDidLoad()
         pageTitle = title
         view.backgroundColor = LMKColor.backgroundPrimary
-        generateSampleData()
+        sampleImageData.countLimit = sampleDates.count
         setupGrid()
         navigationItem.rightBarButtonItems = [
             UIBarButtonItem(title: "Empty", style: .plain, target: self, action: #selector(toggleEmptyState)),
@@ -83,30 +89,28 @@ final class PhotoGridDetailViewController: UIViewController, LMKPhotoGridDataSou
         CGSize(width: 260, height: 200),   // wide landscape
     ]
 
-    private func generateSampleData() {
-        let symbols = Self.sampleSymbols
-        let colors = Self.sampleColors
-        let ratios = Self.sampleAspectRatios
-        let calendar = Calendar.current
-        let photoCount = 300
+    /// Generate only requested samples. PNG keeps the symbols sharp and avoids the iOS 27
+    /// simulator's unsupported RGBA pixel buffer during JPEG thumbnail decoding.
+    private func sampleData(at index: Int) async -> Data? {
+        guard sampleDates.indices.contains(index), !Task.isCancelled else { return nil }
+        let key = NSNumber(value: index)
+        if let cached = sampleImageData.object(forKey: key) { return cached as Data }
 
-        for i in 0 ..< photoCount {
-            let symbol = symbols[i % symbols.count]
-            let color = colors[i % colors.count]
-            let size = ratios[i % ratios.count]
-            let pointSize = min(size.width, size.height) * 0.3
-            if let image = LMKImage.makeSymbolImage(
-                symbol, size: size,
-                symbolPointSize: pointSize, tintColor: color,
-                backgroundColor: color.withAlphaComponent(0.15)
-            ), let data = image.jpegData(compressionQuality: 0.9) {
-                sampleImageData.append(data)
-                // Spread dates across the last 2 years with some randomness
-                let dayOffset = -(i * 2 + (i * 7) % 5)
-                let date = calendar.date(byAdding: .day, value: dayOffset, to: Date()) ?? Date()
-                sampleDates.append(date)
-            }
-        }
+        let symbol = Self.sampleSymbols[index % Self.sampleSymbols.count]
+        let color = Self.sampleColors[index % Self.sampleColors.count]
+        let size = Self.sampleAspectRatios[index % Self.sampleAspectRatios.count]
+        guard let image = LMKImage.makeSymbolImage(
+            symbol, size: size,
+            symbolPointSize: min(size.width, size.height) * 0.3, tintColor: color,
+            backgroundColor: color.lmk_composited(over: LMKColor.backgroundPrimary, alpha: LMKAlpha.xs)
+        ), let data = await Self.encodeSample(image), !Task.isCancelled else { return nil }
+        sampleImageData.setObject(data as NSData, forKey: key)
+        return data
+    }
+
+    @concurrent
+    private nonisolated static func encodeSample(_ image: UIImage) async -> Data? {
+        Task.isCancelled ? nil : image.pngData()
     }
 
     private func setupGrid() {
@@ -136,11 +140,11 @@ final class PhotoGridDetailViewController: UIViewController, LMKPhotoGridDataSou
 
     // MARK: - LMKPhotoGridDataSource
 
-    var numberOfPhotos: Int { showsEmptyState ? 0 : sampleImageData.count }
+    var numberOfPhotos: Int { showsEmptyState ? 0 : sampleDates.count }
 
     /// The full-size image, for the browser: decoded off the main actor and prepared for display.
     func photoGridImage(at index: Int) async -> UIImage? {
-        guard let data = sampleImageData[lmk_safe: index] else { return nil }
+        guard let data = await sampleData(at: index) else { return nil }
         return await Task.detached { () -> UIImage? in
             guard let image = UIImage(data: data) else { return nil }
             return image.preparingForDisplay() ?? image
@@ -151,7 +155,7 @@ final class PhotoGridDetailViewController: UIViewController, LMKPhotoGridDataSou
     /// The grid shows its neutral placeholder meanwhile, and its generation token drops results
     /// that land after the cell was recycled, so no reuse bookkeeping is needed here.
     func photoGridThumbnail(at index: Int, pixelSize: CGSize) async -> UIImage? {
-        guard let data = sampleImageData[lmk_safe: index] else { return nil }
+        guard let data = await sampleData(at: index) else { return nil }
         return await LMKImage.downsample(data: data, maxPixelSize: max(pixelSize.width, pixelSize.height))
     }
 
@@ -163,7 +167,7 @@ final class PhotoGridDetailViewController: UIViewController, LMKPhotoGridDataSou
     /// visible in the example. Real hosts would check whichever paired-file
     /// metadata they track alongside the still image.
     func photoGridIsLivePhoto(at index: Int) -> Bool {
-        index >= 0 && index < sampleImageData.count && index.isMultiple(of: 5)
+        sampleDates.indices.contains(index) && index.isMultiple(of: 5)
     }
 
     // MARK: - LMKPhotoGridDelegate

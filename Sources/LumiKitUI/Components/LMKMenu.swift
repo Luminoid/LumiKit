@@ -131,10 +131,14 @@ public enum LMKMenu {
 
         /// The menu: one deferred element that reads the sections' state on each open.
         func makeMenu() -> UIMenu {
-            let deferred = UIDeferredMenuElement.uncached { completion in
-                completion(LMKMenu.makeElements(sections: self.sections))
-            }
+            let deferred = UIDeferredMenuElement.uncached(provideElements)
             return UIMenu(title: title, identifier: identifier, children: [deferred])
+        }
+
+        func provideElements(_ completion: @escaping ([UIMenuElement]) -> Void) {
+            // Completing inline makes UIKit update the menu before its presentation is installed.
+            let elements = LMKMenu.makeElements(sections: sections)
+            DispatchQueue.main.async { completion(elements) }
         }
 
         /// `visible` (this menu or one of its open submenus) with rows from the current state;

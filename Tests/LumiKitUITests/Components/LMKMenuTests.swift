@@ -205,6 +205,18 @@ struct LMKMenuTests {
     }
 
     @Test
+    func `A deferred menu delivers its rows after the presentation request returns`() async {
+        let root = LMKMenu.Root(title: "Options", sections: [Self.filterSection { [.shared] }])
+        var delivered: [UIMenuElement]?
+        root.provideElements { delivered = $0 }
+        #expect(delivered == nil)
+
+        await LMKWait.until { delivered != nil }
+        let section = delivered?.first as? UIMenu
+        #expect((section?.children as? [UIAction])?.map(\.state) == [.off, .on])
+    }
+
+    @Test
     func `Anchors carry the glyph at the anchor size and the label`() {
         let menu = LMKMenu.make(sections: [])
         let barItem = LMKMenu.makeBarButtonItem(menu: menu, systemImageName: "ellipsis", accessibilityLabel: "Options")

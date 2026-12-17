@@ -45,8 +45,8 @@ public final class LMKSegmentedControl: UIControl, LMKThemeApplying {
         case equalWidth
         /// Each segment hugs its title plus `itemPadding`; the control hugs its content.
         case fitContent
-        /// Natural widths (floored at the minimum touch target) in a horizontal scroll view the
-        /// control owns. `padding` is per side of each segment (`nil` = `spacing.large`), `spacing`
+        /// Natural widths (floored at the minimum touch target) in a horizontal scroll view.
+        /// Segments share any extra width equally. `padding` is per side (`nil` = `spacing.large`), `spacing`
         /// the gap between segments (`nil` = `spacing.medium`).
         case scrollable(padding: CGFloat? = nil, spacing: CGFloat? = nil)
 

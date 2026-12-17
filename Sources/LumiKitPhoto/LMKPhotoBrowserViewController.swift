@@ -204,6 +204,7 @@ public final class LMKPhotoBrowserViewController: UIViewController, LMKThemeAppl
     private var counterBottomConstraint: Constraint?
     private var datePillBottomConstraint: Constraint?
     private var datePillLeadingConstraint: Constraint?
+    private var datePillTrailingConstraint: Constraint?
     private var emptyStateInsetConstraint: Constraint?
     private var datePillInsets = NSDirectionalEdgeInsets.zero
     #if targetEnvironment(macCatalyst)
@@ -391,23 +392,29 @@ public final class LMKPhotoBrowserViewController: UIViewController, LMKThemeAppl
         view.addSubview(pageIndicator)
         pageIndicator.snp.makeConstraints { make in
             pageIndicatorBottomConstraint = make.bottom.equalTo(view.safeAreaLayoutGuide).offset(0).constraint
-            make.centerX.equalTo(footerGuide)
+            // The photo spans the full view. Prefer its center, then move the entire
+            // footer together to fit the clear pane before compressing any labels.
+            make.centerX.equalToSuperview().priority(.medium)
+            make.leading.greaterThanOrEqualTo(footerGuide)
+            make.trailing.lessThanOrEqualTo(footerGuide)
         }
 
         counterLabel.textAlignment = .center
         view.addSubview(counterLabel)
         counterLabel.snp.makeConstraints { make in
             counterBottomConstraint = make.bottom.equalTo(pageIndicator.snp.top).offset(0).constraint
-            make.centerX.equalTo(footerGuide)
-            make.width.lessThanOrEqualTo(footerGuide)
+            make.centerX.equalTo(pageIndicator)
+            make.leading.greaterThanOrEqualTo(footerGuide)
+            make.trailing.lessThanOrEqualTo(footerGuide)
         }
 
         datePillView.isAccessibilityElement = false
         view.addSubview(datePillView)
         datePillView.snp.makeConstraints { make in
             datePillBottomConstraint = make.bottom.equalTo(counterLabel.snp.top).offset(0).constraint
-            make.centerX.equalTo(footerGuide)
+            make.centerX.equalTo(pageIndicator)
             datePillLeadingConstraint = make.leading.greaterThanOrEqualTo(footerGuide).offset(0).constraint
+            datePillTrailingConstraint = make.trailing.lessThanOrEqualTo(footerGuide).offset(0).constraint
         }
         dateLabel.textAlignment = .center
         dateLabel.numberOfLines = 2
@@ -454,6 +461,7 @@ public final class LMKPhotoBrowserViewController: UIViewController, LMKThemeAppl
         actionButtonLeadingConstraint?.update(offset: margin)
         emptyStateInsetConstraint?.update(inset: margin)
         datePillLeadingConstraint?.update(offset: margin)
+        datePillTrailingConstraint?.update(offset: -margin)
         pageIndicatorBottomConstraint?.update(offset: -theme.spacing.xl)
         counterBottomConstraint?.update(offset: -theme.spacing.xs)
         datePillBottomConstraint?.update(offset: -theme.spacing.medium)

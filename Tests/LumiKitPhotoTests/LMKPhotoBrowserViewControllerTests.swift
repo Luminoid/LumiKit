@@ -107,7 +107,7 @@ struct LMKPhotoBrowserViewControllerTests {
     }
 
     @Test
-    func `Browser controls follow the safe area as side bars move while photos stay full bleed`() {
+    func `Photo footer centers on the full bleed image while side controls leave room`() {
         let (browser, dataSource) = makeBrowser(photoCount: 5, initialIndex: 2)
         defer { withExtendedLifetime(dataSource) {} }
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 720, height: 600))
@@ -122,11 +122,35 @@ struct LMKPhotoBrowserViewControllerTests {
             let safe = browser.view.safeAreaLayoutGuide.layoutFrame
             #expect(safe.width == 620)
             let pixel = LMKLayout.hairline(for: browser.view)
-            for control in [browser.pageIndicator, browser.counterLabel, browser.datePillView, browser.emptyStateView] {
-                #expect(abs(control.frame.midX - safe.midX) <= pixel)
+            for control in [browser.pageIndicator, browser.counterLabel, browser.datePillView] {
+                #expect(abs(control.frame.midX - browser.view.bounds.midX) <= pixel)
             }
+            #expect(abs(browser.emptyStateView.frame.midX - safe.midX) <= pixel)
             #expect(browser.collectionView.bounds.width >= browser.view.bounds.width)
             #expect(browser.currentPhotoIndex == 2)
+        }
+    }
+
+    @Test
+    func `A sidebar that covers the photo center moves the whole footer into the visible pane`() {
+        let (browser, dataSource) = makeBrowser(photoCount: 5)
+        defer { withExtendedLifetime(dataSource) {} }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 720, height: 600))
+        window.rootViewController = browser
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+
+        for left: CGFloat in [400, 0] {
+            browser.additionalSafeAreaInsets = UIEdgeInsets(top: 0, left: left, bottom: 20, right: 400 - left)
+            browser.view.layoutIfNeeded()
+            let safe = browser.view.safeAreaLayoutGuide.layoutFrame
+            let pixel = LMKLayout.hairline(for: browser.view)
+            for control in [browser.pageIndicator, browser.counterLabel, browser.datePillView] {
+                #expect(abs(control.frame.midX - browser.pageIndicator.frame.midX) <= pixel)
+                #expect(control.frame.minX >= safe.minX - pixel)
+                #expect(control.frame.maxX <= safe.maxX + pixel)
+            }
+            #expect(browser.pageIndicator.bounds.width >= browser.pageIndicator.intrinsicContentSize.width - pixel)
         }
     }
 

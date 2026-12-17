@@ -75,8 +75,8 @@ open class LMKBottomSheetViewController: UIViewController, LMKThemeApplying {
         public var dismissVelocityThreshold: CGFloat?
         /// Drag distance as a fraction of the container height that dismisses; `nil` = 0.3.
         public var dismissDistanceRatio: CGFloat?
-        /// Widest the sheet grows in a regular-width size class (iPad, Mac), centered at the
-        /// bottom; `nil` = `readableContentMaxWidth`. A compact-width sheet spans the host.
+        /// Maximum width in a regular size class, centered between the host's side safe areas.
+        /// Defaults to `readableContentMaxWidth`. A compact-width sheet spans the host.
         public var maxWidth: CGFloat?
 
         public init(
@@ -194,7 +194,8 @@ open class LMKBottomSheetViewController: UIViewController, LMKThemeApplying {
     public private(set) var resolvedStyle = Style()
 
     var containerBottomConstraint: Constraint?
-    /// The regular-width cap, active only in a regular horizontal size class.
+    private var compactEdgesConstraint: Constraint?
+    private var regularWidthConstraints: [Constraint] = []
     private var maxWidthConstraint: Constraint?
     private var maxHeightConstraint: Constraint?
     private var appliedMaxHeightRatio: CGFloat?
@@ -370,7 +371,6 @@ open class LMKBottomSheetViewController: UIViewController, LMKThemeApplying {
         }
 
         maxWidthConstraint?.update(offset: resolved.maxWidth ?? theme.layout.readableContentMaxWidth)
-        updateWidthCap()
 
         let ratio = resolved.maxHeightRatio ?? Self.defaultMaxHeightRatio
         if appliedMaxHeightRatio != ratio {
@@ -399,22 +399,23 @@ open class LMKBottomSheetViewController: UIViewController, LMKThemeApplying {
 
         view.addSubview(containerView)
         containerView.snp.makeConstraints { make in
-            // Full width at 999, so the regular-width cap (required) can narrow it; centered and
-            // never wider than the host either way.
-            make.leading.trailing.equalToSuperview().priority(999)
-            make.leading.greaterThanOrEqualToSuperview()
-            make.trailing.lessThanOrEqualToSuperview()
-            make.centerX.equalToSuperview()
+            compactEdgesConstraint = make.leading.trailing.equalToSuperview().constraint
             // The keyboard lift raises the whole container; this bound keeps a tall sheet's
             // chrome on screen and lets the content (which yields below required) scroll instead.
             make.top.greaterThanOrEqualTo(view.safeAreaLayoutGuide.snp.top)
             containerBottomConstraint = make.bottom.equalToSuperview().offset(initialOffScreenOffset()).constraint
         }
-        containerView.snp.prepareConstraints { make in
+        // A split view's sidebar can cover part of the host while leaving its bounds unchanged.
+        // Fill the visible column up to the style cap, keeping the sheet centered in that column.
+        regularWidthConstraints = containerView.snp.prepareConstraints { make in
+            make.centerX.equalTo(view.safeAreaLayoutGuide)
+            make.width.lessThanOrEqualTo(view.safeAreaLayoutGuide.snp.width)
+            make.width.equalTo(view.safeAreaLayoutGuide.snp.width).priority(999)
             maxWidthConstraint = make.width.lessThanOrEqualTo(Self.placeholderMaxWidth).constraint
         }
+        updateWidthConstraints()
         registerForTraitChanges([UITraitHorizontalSizeClass.self]) { (sheet: Self, _: UITraitCollection) in
-            sheet.updateWidthCap()
+            sheet.updateWidthConstraints()
         }
         let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
         pan.delegate = panDelegate
@@ -424,13 +425,12 @@ open class LMKBottomSheetViewController: UIViewController, LMKThemeApplying {
         containerView.addSubview(dragIndicator)
         dragIndicator.snp.makeConstraints { make in
             dragIndicatorTopConstraint = make.top.equalToSuperview().offset(0).constraint
-            make.centerX.equalToSuperview()
+            make.centerX.equalTo(containerView.safeAreaLayoutGuide)
             dragIndicatorWidthConstraint = make.width.equalTo(Self.defaultDragIndicatorSize.width).constraint
             dragIndicatorHeightConstraint = make.height.equalTo(Self.defaultDragIndicatorSize.height).constraint
         }
 
-        // Content and the cancel button stay clear of the side safe areas (landscape, the
-        // Dynamic Island); the surface itself is full-bleed.
+        // Content and controls respect side insets even when the compact surface is full-bleed.
         cancelButton.title = strings.cancel
         cancelButton.onTap = { [weak self] in self?.dismiss(reason: .cancelButton) }
         containerView.addSubview(cancelButton)
@@ -451,12 +451,13 @@ open class LMKBottomSheetViewController: UIViewController, LMKThemeApplying {
         }
     }
 
-    /// Caps the sheet's width in a regular-width size class; a compact sheet spans the host.
-    private func updateWidthCap() {
+    private func updateWidthConstraints() {
         if traitCollection.horizontalSizeClass == .regular {
-            maxWidthConstraint?.activate()
+            compactEdgesConstraint?.deactivate()
+            regularWidthConstraints.forEach { $0.activate() }
         } else {
-            maxWidthConstraint?.deactivate()
+            regularWidthConstraints.forEach { $0.deactivate() }
+            compactEdgesConstraint?.activate()
         }
     }
 
