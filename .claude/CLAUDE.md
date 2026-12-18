@@ -15,7 +15,7 @@
 | **LumiKitDebug** | Core + UI (iOS / Catalyst only) | `LMKNetworkLogger` (URLProtocol capture with redaction) + `LMKNetworkHistoryViewController`; compiled only under `LMK_ENABLE_NETWORK_LOGGING` (debug configs) | none |
 | **LumiKitLottie** | UI | Compatibility aliases for `LMKRefreshControl` and `LMKTheme.refreshControl` | none |
 
-Core, UI, Photo and Debug ship `en`, `es`, `zh-Hans` and `zh-Hant` string tables under `Resources/`. UI owns the refresh command title. Every product ships a DocC catalog (`<Target>.docc`). The `LumiKitUI` catalog holds the guides: Getting Started, Theming, Styling, Components, Controls, Extensions, Localization, Platform Support, Migration.
+Core, UI, Photo and Debug ship `en`, `es`, `zh-Hans` and `zh-Hant` string tables under `Resources/`. UI owns the refresh command title. Every product ships a DocC catalog (`<Target>.docc`). The `LumiKitUI` catalog holds the guides: Getting Started, Choosing a component, Theming, Styling, Components, Controls, Extensions, Localization, Platform Support, Migration.
 
 ---
 
@@ -29,7 +29,7 @@ LumiKit/
 │   ├── git-hooks/pre-commit      # SwiftLint --strict + SwiftFormat --lint on staged files (a missing tool fails); rejects a personal DEVELOPMENT_TEAM
 │   ├── migrate-1.0.sh            # 0.x → 1.0 consumer migration (--dry-run, --allow-dirty, --force, --docs); --print-table renders docs/MIGRATION-1.0.md
 │   └── migrate-1.0.rules         # product / path / type / regex / member / filematch / report rules (frozen; rule 7)
-├── docs/                         # MIGRATION-1.0.md (generated tables + recipes), PLATFORM.md, images/
+├── docs/                         # MIGRATION-1.0.md (generated tables + recipes), PLATFORM.md, Examples.md (gallery), images/
 ├── Sources/
 │   ├── LMKUIKitRegions/           # private Objective-C adapter for the iOS 27.1 SDK check
 │   ├── LumiKitCore/              # Concurrency/ Data/ Date/ File/ Localization/ Log/ Validation/ Resources/
@@ -185,7 +185,7 @@ View controllers that force dark mode (photo browser, crop editor) do all three:
 ## Adding tokens and components
 
 1. **Token**: add the field to the `LMK*Theme` category struct (defaulted) and the proxy on the token enum; tokens are `nonisolated`.
-2. **Component**: follow rule 3 above; controls go in `Controls/`, multi-file families in `Components/<Family>/`; add tests in the mirrored folder (theme change, Dynamic Type, layer re-stamp, behavior, every Style field), an Example page in the matching catalog section (then `xcodegen generate`), a DocC topic entry in `Sources/LumiKitUI/LumiKitUI.docc/LumiKitUI.md`, and a CHANGELOG line under `[Unreleased]`.
+2. **Component**: follow rule 3 above; controls go in `Controls/`, multi-file families in `Components/<Family>/`; add tests in the mirrored folder (theme change, Dynamic Type, layer re-stamp, behavior, every Style field), an Example page in the matching catalog section (then `xcodegen generate`), a DocC topic entry in `Sources/LumiKitUI/LumiKitUI.docc/LumiKitUI.md`, a screenshot and symbol extension in the owning catalog’s `Examples/` directory with a gallery entry in `docs/Examples.md`, and a CHANGELOG line under `[Unreleased]`.
 3. **Extension**: `Extensions/` with the `lmk_` prefix, one file per feature area named for the type and the API it adds (`UIView+LMKCorners.swift`, `UIScrollView+LMKKeyboardAdjustment.swift`).
 4. **String**: a `Strings` field with a `LMKLocalized` default and the key in all four `Localizable.strings` (the localization test checks parity).
 5. **After changes**: `make check`, `make build`, `make build-catalyst`, the affected `make test-filter`, and `make example` when the Example changed.

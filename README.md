@@ -25,6 +25,8 @@ Link `LumiKitPhoto` only where you show photos, and `LumiKitDebug` only in debug
 
 ## Screenshots
 
+[Browse the complete Example gallery](docs/Examples.md) for screenshots, Swift source and API links.
+
 | Catalog | Buttons | Chips | Text fields |
 |---|---|---|---|
 | <img src="docs/images/lumikit_1.png" alt="The Example app's catalog" width="200"> | <img src="docs/images/lumikit_2.png" alt="LMKButton roles in filled and outlined variants" width="200"> | <img src="docs/images/lumikit_3.png" alt="Filled, tinted, outlined, dismissible, and selectable chips" width="200"> | <img src="docs/images/lumikit_4.png" alt="Text fields with icons and validation states" width="200"> |
@@ -77,9 +79,9 @@ view.backgroundColor = LMKColor.backgroundPrimary
 let title = UILabel.lmk_make(.h2, text: "Hello")
 
 // 3. Components take a Style; nil fields fall back to the theme.
-let save = LMKButton(title: "Save", style: .filled(.primary)) { print("saved") }
+let save = LMKButton(title: "Save", style: .filled(.primary)) { [weak self] in self?.saveChanges() }
 let chip = LMKChipView(text: "Outdoor", style: .outlined.tint(.systemGreen))
-chip.onTap = { chip.isSelected.toggle() }
+chip.onTap = { [weak chip] in chip?.isSelected.toggle() }
 
 // 4. Presenters end in `present(from:)`; installed views end in `show(in:)`.
 LMKToast.show(.success, "Saved", in: self)
@@ -125,7 +127,7 @@ It doubles as the accessibility test bed: `-lmk-audit-all -lmk-config <name> -lm
 
 ## Documentation
 
-API reference on the Swift Package Index: [LumiKitCore](https://swiftpackageindex.com/Luminoid/LumiKit/documentation/lumikitcore), [LumiKitUI](https://swiftpackageindex.com/Luminoid/LumiKit/documentation/lumikitui), [LumiKitPhoto](https://swiftpackageindex.com/Luminoid/LumiKit/documentation/lumikitphoto), [LumiKitDebug](https://swiftpackageindex.com/Luminoid/LumiKit/documentation/lumikitdebug), [LumiKitLottie](https://swiftpackageindex.com/Luminoid/LumiKit/documentation/lumikitlottie). `make docs` builds the same archives locally. The `LumiKitUI` catalog carries the guides: Getting Started, Theming, Styling, Components, Controls, Extensions, Localization, Platform Support, and Migrating to 1.0.
+API reference on the Swift Package Index: [LumiKitCore](https://swiftpackageindex.com/Luminoid/LumiKit/documentation/lumikitcore), [LumiKitUI](https://swiftpackageindex.com/Luminoid/LumiKit/documentation/lumikitui), [LumiKitPhoto](https://swiftpackageindex.com/Luminoid/LumiKit/documentation/lumikitphoto), [LumiKitDebug](https://swiftpackageindex.com/Luminoid/LumiKit/documentation/lumikitdebug), [LumiKitLottie](https://swiftpackageindex.com/Luminoid/LumiKit/documentation/lumikitlottie). `make docs` builds the same archives locally. Open **Choosing a component** in the `LumiKitUI` archive to find an API by task. Illustrated references include a screenshot, a usage note and a link to the Swift implementation in the Example app.
 
 ## Build and test
 

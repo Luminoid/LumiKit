@@ -1,6 +1,6 @@
 # Components
 
-What each component is for, grouped the way the Example app groups them.
+Look up components by purpose or compare screenshots in <doc:ChoosingComponents>.
 
 ## Display
 

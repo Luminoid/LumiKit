@@ -18,6 +18,8 @@ let range = LMKDateFormat.rangeLabel(start: trip.start, end: trip.end)
 let today = LMKCalendarDay.today()
 ```
 
+See the ``LMKDateFormat`` example for a side-by-side comparison of date styles, ranges and clock settings in the Example app.
+
 ## Calendar days are Gregorian civil dates
 
 ``LMKCalendarDay`` and ``LMKCalendarMonth`` are civil dates in the Gregorian calendar whatever `Calendar` you pass: under the Japanese, Buddhist, Chinese, or Hebrew calendar a day keeps the same year, month, day, and `key`. Component math goes through `Calendar.lmk_civilCalendar`, a Gregorian twin of the supplied calendar with the same time zone, locale, first weekday, and minimum days in the first week. Day and month deltas (`days(to:)`, `adding(days:)`, `months(to:)`) anchor both ends at noon, so a daylight-saving change at midnight cannot shift them. To show a day, format it with `Calendar.lmk_civilDisplayCalendar`: the supplied calendar when its months are Gregorian months (`Calendar.lmk_hasGregorianMonths`: gregorian, iso8601, japanese, buddhist, republicOfChina), the twin otherwise. ``LMKCalendarSelection`` reads a `.range` built with its bounds reversed in chronological order.

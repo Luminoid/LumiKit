@@ -2,6 +2,8 @@
 
 Each tappable control honors `isEnabled` and answers `point(inside:with:)` the way UIKit's controls do: a 44pt hit area while enabled, its own bounds while disabled (the touch is absorbed, never passed to the view behind), nothing while hidden. Text scales with Dynamic Type. VoiceOver announces control states, and toggles carry the toggle-button trait.
 
+Compare related controls in <doc:ChoosingComponents>. Open a control’s reference below for its screenshot and Swift example.
+
 | Control | Purpose |
 |---|---|
 | ``LMKButton`` | Roles (`primary`, `secondary`, `tertiary`, `destructive`, `success`, `warning`, `info`, `neutral`) by variants (`filled`, `tinted`, `outlined`, `ghost`, `glass`, icon-only) by sizes; `title`, `image`, `setSymbol(_:)`, `isLoading`, `isToggle` with `selectedTitle` / `selectedImage`, `menu` with `showsMenuIndicator`, `shrinkingTitleToFit(minimumScaleFactor:)`, `onTap`, `onValueChange` |

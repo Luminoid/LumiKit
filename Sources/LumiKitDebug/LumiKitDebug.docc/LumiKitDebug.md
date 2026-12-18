@@ -27,6 +27,8 @@ A logged request runs on the logger's own session: one shared `.default` configu
 
 Each record's `outcome` is pending, success (a 2xx response, or 304 Not Modified), redirect (any other 3xx), or error (a failed request, or any other status). The history screen is a diffable list on LumiKit rows that marks each outcome with its own glyph, so a followed redirect never reads as a failure; the detail screen, localized like the rest of the kit, copies headers and bodies to a pasteboard entry that expires.
 
+Open the ``LMKNetworkHistoryViewController`` example for the sample request controls and Swift source.
+
 ## Topics
 
 ### Capture

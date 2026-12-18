@@ -12,13 +12,14 @@ Three ideas run through the whole module:
 - **Appearance lives in a `Style`.** Each component has a nested `Style` whose fields are all optional; `nil` means the theme decides. A shared ``LMKSurfaceStyle`` covers background, corners, border, shadow, and insets, and ``LMKControlStateStyle`` covers pressed, selected, disabled, and focused looks.
 - **Content and behavior stay on the instance.** Text, icons, `isEnabled`, `isSelected`, handlers, and durations are properties; presenters end in `present(from:)`, installed views in `show(in:)`, callbacks are `on<Event>` closures.
 
-Start with <doc:GettingStarted>, then <doc:Theming> and <doc:Styling>.
+Start with <doc:GettingStarted> to install the kit. See <doc:ChoosingComponents> to compare examples by task and open the matching API reference.
 
 ## Topics
 
 ### Essentials
 
 - <doc:GettingStarted>
+- <doc:ChoosingComponents>
 - <doc:Theming>
 - <doc:Styling>
 - <doc:ComponentCatalog>

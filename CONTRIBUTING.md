@@ -18,7 +18,7 @@ Thanks for helping. This page covers the toolchain, the checks that run before a
 | Build Core and Debug natively on macOS | `make build-host` |
 | Tests (iOS Simulator) | `make test` (`make test-filter FILTER=LumiKitUITests/LMKButtonTests` for one suite) |
 | Example app | `make example` (regenerates the project with XcodeGen, then builds for the iOS Simulator); `make example-catalyst` builds it for the Mac idiom |
-| DocC archives | `make docs` (the log lands in `build/logs/docs.log`; an unresolved `<doc:>` link is a warning there, not a failure) |
+| DocC archives | `make docs` (see `build/logs/docs.log` for diagnostics, including unresolved links, which fail the build) |
 
 The default `DEST` pins the iOS 26.2 simulator runtime; with only Xcode 27 installed, add that runtime (Xcode > Settings > Components) or override it (`make test DEST='platform=iOS Simulator,name=iPhone 17'`). UIKit targets cannot run under `swift test`; only the Foundation-only targets build natively.
 
@@ -66,7 +66,9 @@ Every public symbol follows these rules; a test in `LumiKitUITests/Naming` check
 3. Text goes through `lmk_apply(_:color:)` so it scales with Dynamic Type; fixed heights become floors (`greaterThanOrEqualTo`). Controls honor `isEnabled` and answer `point(inside:with:)` the UIKit way: hidden answers `false`, disabled answers `bounds.contains(point)` (touches are absorbed, never passed through), enabled answers the 44pt expanded area. Animations check `LMKAnimation.shouldAnimate`. Overlays (sheets, panels, tips, progress) are VoiceOver modals: `accessibilityViewIsModal`, `accessibilityPerformEscape()`, and a `.screenChanged` post on present. Every `Task` is stored and cancelled in `deinit`.
 4. Tests: a theme-change test, a Dynamic Type test, a layer re-stamp test for any `CGColor` sink, and behavior tests for the API. UIKit tests run on the simulator under `@MainActor`.
 5. Add an Example page in the matching catalog section (`Example/Sources/Examples/`) and regenerate the project (`cd Example && xcodegen generate`).
-6. Curate the new symbol in the target's DocC catalog (`Sources/<Target>/<Target>.docc`) and add a CHANGELOG entry.
+6. Curate the new symbol in the target's DocC catalog (`Sources/<Target>/<Target>.docc`) and add a CHANGELOG entry. For an Example page, include a screenshot in the catalog’s `Examples/` directory and link the Swift source from a documentation extension. See [the button example](Sources/LumiKitUI/LumiKitUI.docc/Examples/LMKButton.md). Add the same image to the [gallery](docs/Examples.md).
+
+   Capture the component in use. For a sheet or picker, open it before capturing. Use `-lmk-page "Action Sheet" -lmk-tap "Show Action Sheet" -lmk-audit -lmk-config gallery -lmk-screenshots <absolute-directory>` to capture both the page and the presentation. The sweep writes 1x images. Use a matching scale suffix for higher-resolution captures. Keep the alt text specific to the visible state.
 
 ## Localization
 

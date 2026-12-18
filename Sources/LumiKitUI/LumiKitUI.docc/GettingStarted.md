@@ -55,7 +55,9 @@ let caption = UILabel.lmk_make(.caption, text: "Updated today")
 Components take a `Style`; content and state are properties; callbacks are `on<Event>` closures.
 
 ```swift
-let save = LMKButton(title: "Save", style: .filled(.primary)) { save() }
+let saveButton = LMKButton(title: "Save", style: .filled(.primary)) { [weak self] in
+    self?.saveChanges()
+}
 let chip = LMKChipView(text: "Outdoor", style: .outlined.tint(.systemGreen))
 chip.onTap = { [weak chip] in chip?.isSelected.toggle() }
 
@@ -83,4 +85,5 @@ LMKShare.image(image, from: self, sourceView: button)
 
 - <doc:Theming> for the token categories, app-wide component defaults, and previewing a theme in one window.
 - <doc:Styling> for the `Style` vocabulary and the escape hatches.
-- <doc:ComponentCatalog> and <doc:ControlCatalog> for the catalog.
+- <doc:ChoosingComponents> for annotated screenshots and links to the Swift examples.
+- <doc:ComponentCatalog> and <doc:ControlCatalog> for the full lists of components and controls.

@@ -2,6 +2,8 @@
 
 Every member added to a UIKit or Foundation type carries the `lmk_` prefix.
 
+For illustrated examples, see ``UIKit/UIColor``, ``UIKit/UIViewController/lmk_dismissKeyboardOnTap()``, ``UIKit/UIView/lmk_pinReadableWidth(in:maxWidth:horizontalInset:)`` and ``UIKit/UISplitViewController/lmk_setInspector(_:preferredWidth:)``.
+
 ## Views and layers
 
 | Extension | Members |
@@ -37,7 +39,7 @@ Every member added to a UIKit or Foundation type carries the `lmk_` prefix.
 |---|---|
 | `UIViewController` | `lmk_formKeyCommands(save:cancel:)` with an overridable `lmk_cancelFromKeyCommand()`, `lmk_dismissKeyboardOnTap()`, `lmk_topViewController(controller:)` (static), `lmk_presentAlertOnTop(_:animated:)`, `lmk_configurePopoverForActionSheet(_:)`, `lmk_centeredPopoverSourceRect`, `lmk_windowOrientation` (camera and media rotation only) |
 | `UIScrollView` | `lmk_enableKeyboardAdjustment()` and `lmk_disableKeyboardAdjustment()` (restores the insets it grew) |
-| `UINavigationItem` | `lmk_setItems(leading:trailing:tintColor:)` (an omitted side is left alone, `[]` clears it), `lmk_setSubtitle(_:)` |
+| `UINavigationItem` | `lmk_setItems(leading:trailing:tintColor:)` (an omitted side is left alone, `[]` clears it), `lmk_setSubtitle(_:)`, ``UIKit/UINavigationItem/lmk_setBarMinimization(_:)`` |
 | `UISplitViewController` | `lmk_setInspector(_:preferredWidth:)`, `lmk_supportsInspector`, `lmk_inspector`, `lmk_isShowingInspector`, `lmk_setInspectorShown(_:)`, `lmk_toggleInspector()` |
 
 ## Foundation (LumiKitCore)
