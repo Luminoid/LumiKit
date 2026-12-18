@@ -1,6 +1,6 @@
 # Platform support
 
-LumiKit targets iOS 18, iPadOS 18, and Mac Catalyst 18. `LumiKitCore` and `LumiKitDebug` also build natively for macOS 15. The package is built and tested with Xcode 26 (Swift 6.2) and Xcode 27 (Swift 6.4), on the iOS 26 simulator; CI runs the test suite under both.
+LumiKit targets iOS 18, iPadOS 18, and Mac Catalyst 18. `LumiKitCore` and `LumiKitDebug` also build natively for macOS 15. Automatic CI tests code changes with Xcode 26 (Swift 6.2). To run the simulator suite with Xcode 27 (Swift 6.4), select **Actions → CI → Run workflow** on GitHub.
 
 ## Rules
 

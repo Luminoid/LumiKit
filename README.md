@@ -47,7 +47,7 @@ LumiKit supports Swift 6.2 or later, Xcode 26 and 27, iOS 18 and Mac Catalyst 18
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Luminoid/LumiKit.git", from: "1.1.0"),
+    .package(url: "https://github.com/Luminoid/LumiKit.git", from: "1.1.1"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [
@@ -142,7 +142,9 @@ make docs              # DocC archives
 make migrate CONSUMER=../MyApp ARGS=--dry-run
 ```
 
-UIKit targets need the simulator; `make build-host` builds `LumiKitCore` and `LumiKitDebug` natively on macOS. CI runs the same steps with warnings as errors, testing under Xcode 26 and Xcode 27.
+UIKit targets need the simulator. `make build-host` builds `LumiKitCore` and `LumiKitDebug` natively on macOS.
+
+CI tests code changes with Xcode 26 and treats package warnings as errors. Documentation-only changes run the DocC build. To test with Xcode 27, select **Actions → CI → Run workflow** on GitHub.
 
 ## Naming
 

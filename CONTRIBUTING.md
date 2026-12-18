@@ -22,7 +22,11 @@ Thanks for helping. This page covers the toolchain, the checks that run before a
 
 The default `DEST` pins the iOS 26.2 simulator runtime; with only Xcode 27 installed, add that runtime (Xcode > Settings > Components) or override it (`make test DEST='platform=iOS Simulator,name=iPhone 17'`). UIKit targets cannot run under `swift test`; only the Foundation-only targets build natively.
 
-CI (`.github/workflows/ci.yml`) runs the same steps with `LUMIKIT_WARNINGS_AS_ERRORS=1`, which turns every warning into an error in `Package.swift`: lint, the iOS tests under Xcode 26 and Xcode 27, the Catalyst build, the native macOS build of Core and Debug, the Example built for iOS and for Mac Catalyst (with the tracked project checked against `xcodegen generate`), and the DocC archives. Keep the tree warning-free.
+[CI](.github/workflows/ci.yml) treats package warnings as errors with `LUMIKIT_WARNINGS_AS_ERRORS=1`.
+
+- Changes limited to repository guides, Markdown templates, `docs/` or DocC catalogs run only the DocC build.
+- Other pushes to `main` and pull requests also run lint, Xcode 26 simulator tests, Catalyst and native macOS builds, and both Example builds. When `Example/` changes, CI regenerates the project with XcodeGen and compares it with the tracked project.
+- Select **Actions → CI → Run workflow** to run the Xcode 27 simulator tests separately.
 
 ## Pull requests
 

@@ -7,6 +7,15 @@ LumiKit follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) with 
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-18
+
+### Added
+
+- Illustrated API documentation with screenshots and Swift source links for every Example page.
+- A [component gallery](https://github.com/Luminoid/LumiKit/blob/1.1.1/docs/Examples.md) and a guide to choosing components by task.
+
+This release contains documentation updates only. The public API and runtime behavior are unchanged.
+
 ## [1.1.0] - 2026-12-17
 
 LumiKit 1.1 adds native pull-to-refresh, iOS 27 navigation and menu options, and layouts that adapt as iPhone Duo folds and unfolds.
@@ -736,7 +745,8 @@ Codable themes, a `LumiKitSwiftUI` product, video in the photo browser, and the 
 - All configurable strings use module-level `nonisolated(unsafe)` vars for localization
 - MIT License
 
-[Unreleased]: https://github.com/Luminoid/LumiKit/compare/1.1.0...HEAD
+[Unreleased]: https://github.com/Luminoid/LumiKit/compare/1.1.1...HEAD
+[1.1.1]: https://github.com/Luminoid/LumiKit/compare/1.1.0...1.1.1
 [1.1.0]: https://github.com/Luminoid/LumiKit/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/Luminoid/LumiKit/compare/0.12.0...1.0.0
 [0.12.0]: https://github.com/Luminoid/LumiKit/compare/0.11.0...0.12.0

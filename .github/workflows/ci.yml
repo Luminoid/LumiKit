@@ -4,12 +4,13 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: # Run only the Xcode 27 simulator tests.
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 # An explicit `bash` runs with `-eo pipefail`, so a failing xcodebuild fails its step even through
@@ -30,7 +31,47 @@ env:
   XCODEGEN_SHA256: 4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      suite: ${{ steps.paths.outputs.suite }}
+      xcodegen: ${{ steps.paths.outputs.xcodegen }}
+      xcode: ${{ github.event_name == 'workflow_dispatch' && '27' || '26' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name != 'workflow_dispatch'
+        with:
+          fetch-depth: 0
+      - id: paths
+        name: Select checks for the full change
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo "suite=preview" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # Compare the entire push or the PR merge against its base. If the base
+          # is unavailable (e.g. a new branch), keep every automatic check.
+          suite=full
+          xcodegen=true
+          if [[ -n "$BASE" ]] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            if git diff --quiet --no-renames "$BASE" HEAD -- . \
+                ':(exclude,glob)*.md' ':(exclude,glob).*/**/*.md' \
+                ':(exclude)docs/' ':(exclude,glob)Sources/*/*.docc/**'; then
+              suite=docs
+            fi
+            if git diff --quiet --no-renames "$BASE" HEAD -- Example/; then
+              xcodegen=false
+            fi
+          fi
+          echo "suite=$suite" >> "$GITHUB_OUTPUT"
+          echo "xcodegen=$xcodegen" >> "$GITHUB_OUTPUT"
+
   lint:
+    needs: scope
+    if: needs.scope.outputs.suite == 'full'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -50,30 +91,18 @@ jobs:
           swiftformat --version
           swiftformat --lint .
 
-  # Xcode 26 (Swift 6.2) on the macos-26 image and Xcode 27 (Swift 6.4, the toolchain that isolates
-  # extension members and needs `isolated deinit`) on the xcode-27 image (a GitHub preview label),
-  # which the macos-26 image does not carry. The Xcode 27 lane does not block the run while the
-  # image is a preview.
+  # A manual run reports Xcode 27 failures independently of automatic Xcode 26 checks.
   test-ios:
-    name: test-ios (Xcode ${{ matrix.xcode }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - xcode: "26"
-            runner: macos-26
-            preview: false
-          - xcode: "27"
-            runner: xcode-27
-            preview: true
-    runs-on: ${{ matrix.runner }}
-    continue-on-error: ${{ matrix.preview }}
+    needs: scope
+    if: needs.scope.outputs.suite != 'docs'
+    name: test-ios (Xcode ${{ needs.scope.outputs.xcode }})
+    runs-on: ${{ needs.scope.outputs.suite == 'preview' && 'xcode-27' || 'macos-26' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/select-xcode
         with:
-          major: ${{ matrix.xcode }}
+          major: ${{ needs.scope.outputs.xcode }}
       - name: Test (iOS Simulator)
         run: |
           mkdir -p build
@@ -83,12 +112,14 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: ios-test-results-xcode-${{ matrix.xcode }}
+          name: ios-test-results-xcode-${{ needs.scope.outputs.xcode }}
           path: |
             build/ios.xcresult
             build/test-ios.log
 
   build-catalyst:
+    needs: scope
+    if: needs.scope.outputs.suite == 'full'
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -106,6 +137,8 @@ jobs:
           path: build/build-catalyst.log
 
   native-macos:
+    needs: scope
+    if: needs.scope.outputs.suite == 'full'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
@@ -119,6 +152,8 @@ jobs:
           swift build --target LumiKitDebug
 
   example:
+    needs: scope
+    if: needs.scope.outputs.suite == 'full'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -126,6 +161,7 @@ jobs:
       - uses: ./.github/actions/select-xcode
       # The zip keeps the binary next to the setting presets it loads (share/xcodegen).
       - name: Install XcodeGen
+        if: needs.scope.outputs.xcodegen == 'true'
         run: |
           curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
             "https://github.com/yonaskolb/XcodeGen/releases/download/$XCODEGEN_VERSION/xcodegen.zip"
@@ -133,11 +169,13 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
       - name: Regenerate the Example project
+        if: needs.scope.outputs.xcodegen == 'true'
         run: |
           xcodegen --version
           cd Example && xcodegen generate
       # The project file is tracked so the Example opens without XcodeGen; it must match the spec.
       - name: Check the tracked project is current
+        if: needs.scope.outputs.xcodegen == 'true'
         run: |
           if ! git diff --exit-code -- Example/LumiKitExample.xcodeproj/project.pbxproj; then
             echo "::error::Example/LumiKitExample.xcodeproj is out of date: run 'cd Example && xcodegen generate' and commit the result"
@@ -162,6 +200,8 @@ jobs:
   # DocC warnings (a broken symbol link, a missing article) fail the build here, where the
   # compile in the other jobs never sees them.
   docs:
+    needs: scope
+    if: needs.scope.outputs.suite != 'preview'
     runs-on: macos-26
     timeout-minutes: 45
     steps:

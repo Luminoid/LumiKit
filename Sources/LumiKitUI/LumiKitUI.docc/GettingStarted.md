@@ -6,7 +6,7 @@ Link the products you need, apply a theme at launch, and build screens from toke
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Luminoid/LumiKit.git", from: "1.1.0"),
+    .package(url: "https://github.com/Luminoid/LumiKit.git", from: "1.1.1"),
 ],
 targets: [
     .target(name: "MyApp", dependencies: [

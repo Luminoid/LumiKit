@@ -86,7 +86,7 @@ Tests scope a theme without global mutation: `LMKThemeTesting.traits(for:style:c
 
 ## Platform support and availability
 
-- **The floor stays iOS 18 / Mac Catalyst 18.** Built and tested with Xcode 26 (Swift 6.2) and Xcode 27 (Swift 6.4) on the iOS 26 simulator; CI runs the tests in both lanes and builds the Example for iOS and for Mac Catalyst. Under Swift 6.4 the members of an extension follow the module's MainActor default even when the extended type is nonisolated, so extensions meant to run anywhere (`UIImage`, `LMKTheme` style slots, protocol defaults such as `LMKEnumSelectable`) are `nonisolated extension`s, pinned by `LMKNonisolatedSurfaceTests`; consumer subclasses of the package's controllers declare `isolated deinit`. See `docs/PLATFORM.md` for availability. iOS 27 navigation and menu APIs use `#if compiler(>=6.4)` and `#available(iOS 27, *)`. Swift 6.4 ships in both Xcode 27.0 and 27.1. The private `LMKUIKitRegions` target checks the actual SDK macro and runtime version for reserved regions. Use `view.lmk_reservedRegions` during layout and keep the active frames in the view's coordinate space.
+- **The floor stays iOS 18 / Mac Catalyst 18.** Built and tested with Xcode 26 (Swift 6.2) and Xcode 27 (Swift 6.4) on the iOS 26 simulator; automatic CI tests code changes with Xcode 26 and builds the Example for iOS and Mac Catalyst. Documentation-only changes run DocC alone. Use **Actions → CI → Run workflow** for the Xcode 27 tests. Under Swift 6.4 the members of an extension follow the module's MainActor default even when the extended type is nonisolated, so extensions meant to run anywhere (`UIImage`, `LMKTheme` style slots, protocol defaults such as `LMKEnumSelectable`) are `nonisolated extension`s, pinned by `LMKNonisolatedSurfaceTests`; consumer subclasses of the package's controllers declare `isolated deinit`. See `docs/PLATFORM.md` for availability. iOS 27 navigation and menu APIs use `#if compiler(>=6.4)` and `#available(iOS 27, *)`. Swift 6.4 ships in both Xcode 27.0 and 27.1. The private `LMKUIKitRegions` target checks the actual SDK macro and runtime version for reserved regions. Use `view.lmk_reservedRegions` during layout and keep the active frames in the view's coordinate space.
 - **Layout from traits and window bounds.** `LMKDevice.screenSize(for:)` (compact ≤375, regular ≤402, large, extraLarge for regular × regular), `LMKSpacing.cardPadding` / `cellPaddingVertical` (shortest side ≤768 / ≤834 / wider), `LMKLayout.hairline(for:)`, `LMKScene.screenScale`; `LMKScene.observeGeometry(of:)` and `LMKDevice.observeScreenSize(of:)` report resizes, folds, and the iOS 26 interactive-resize flag. `lmk_windowOrientation` is for camera / media rotation only.
 - **Safe areas per edge**: overlays clamp against `safeAreaInsets.left` / `.right` as well as top / bottom.
 - **iOS 27 gates for consuming apps** (LumiKit needs nothing): scene-based lifecycle and a declared launch screen are mandatory with the 27 SDK; `UIApplication.statusBar*` is deprecated for `UIWindowScene.statusBarManager`.
@@ -95,7 +95,7 @@ Tests scope a theme without global mutation: `LMKThemeTesting.traits(for:style:c
 
 ## Build and test
 
-Release baseline for 1.1.0 is 1,740 tests on the iOS 26.2 simulator.
+Release baseline for 1.1.1 is 1,740 tests on the iOS 26.2 simulator.
 
 ```bash
 make check            # SwiftLint --strict + SwiftFormat --lint (the pre-commit hook runs the same on staged files)
@@ -105,7 +105,7 @@ make build-host       # swift build for LumiKitCore + LumiKitDebug (native macOS
 make test             # full package on the simulator; UIKit targets cannot run under `swift test`
 make test-filter FILTER=LumiKitUITests/LMKButtonTests      # one suite (or .../method)
 make example          # cd Example && xcodegen generate, then build (XcodeGen: -scheme, NEVER -target; regenerate after adding files)
-make example-catalyst # the same for the Mac idiom (CI checks the tracked pbxproj against xcodegen generate)
+make example-catalyst # the same for the Mac idiom (CI checks the tracked pbxproj when Example/ changes)
 make docs             # xcodebuild docbuild for every target into build/docc; log in build/logs/docs.log (DocC warnings such as an unresolved link fail the build, as in CI)
 make migrate CONSUMER=../MyApp ARGS=--dry-run
 ```
